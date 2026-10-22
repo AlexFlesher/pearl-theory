@@ -1,0 +1,29 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ShareTea Menu</title>
+    <style>
+        body {
+            text-align: center;
+        }
+
+        table {
+            margin: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>ShareTea Menu Items</h1>
+
+    <table border="1">
+        <% for (let item of menuitems) { %>
+            <tr>
+                <% for (let value of Object.values(item)) { %>
+                    <td><%= value %></td>
+                <% } %>
+            </tr>
+        <% } %>
+    </table>
+</body>
+</html>

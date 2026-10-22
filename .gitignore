@@ -1,0 +1,6 @@
+db.properties
+out/
+Icon?
+.DS_Store
+backend/node_modules/
+backend/.env
