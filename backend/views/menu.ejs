@@ -41,11 +41,12 @@
                         })
                         .then(data => {
                             const temp = data.current.temperature_2m;
+                            let drink;
 
                             if (temp >= 75) {
-                                const drink = "Fruit Tea";
+                                drink = "Fruit Tea";
                             } else {
-                                const drink = "Milk Tea";
+                                drink = "Milk Tea";
                             }
 
                             document.getElementById("recommendation").textContent =
