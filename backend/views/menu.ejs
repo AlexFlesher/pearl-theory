@@ -14,6 +14,57 @@
     </style>
 </head>
 <body>
+
+    <h2>Today's Boba Recommendation</h2>
+    <p id="recommendation">Find out what drink fits your weather!</p>
+    <button onclick="getWeather()">Use My Location</button>
+
+    <script>
+        function getWeather() {
+            if (!navigator.geolocation) {
+                document.getElementById("recommendation").textContent =
+                    "Location is not supported by your browser.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&temperature_unit=fahrenheit`;
+
+                    fetch(url)
+                        .then(response => {
+                            if (!response.ok) throw new Error("Weather request failed");
+                            return response.json();
+                        })
+                        .then(data => {
+                            const temp = data.current.temperature_2m;
+
+                            if (temp >= 75) {
+                                const drink = "Fruit Tea";
+                            } else {
+                                const drink = "Milk Tea";
+                            }
+
+                            document.getElementById("recommendation").textContent =
+                                `It's ${temp}°F outside! Try our ${drink}!`;
+                        })
+                        .catch(error => {
+                            document.getElementById("recommendation").textContent =
+                                "Weather unavailable.";
+                            console.error(error);
+                        });
+                },
+                error => {
+                    document.getElementById("recommendation").textContent =
+                        "Location unavailable or permission denied.";
+                }
+            );
+        }
+    </script>
+
     <h1>ShareTea Menu Items</h1>
 
     <table border="1">
@@ -25,5 +76,10 @@
             </tr>
         <% } %>
     </table>
+
+    <p style="font-size: 12px;">
+        Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>
+    </p>
+
 </body>
 </html>
