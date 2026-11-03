@@ -1,5 +1,0 @@
-# Copy this file to your local db.properties file and fill in the team database login.
-# db.properties is gitignored, so the password never goes into the repo.
-db.url=jdbc:postgresql://csce-315-db.engr.tamu.edu:5432/YOUR_TEAM_DB
-db.user=YOUR_USERNAME
-db.password=YOUR_PASSWORD

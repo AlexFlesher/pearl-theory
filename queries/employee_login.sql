@@ -1,1 +1,0 @@
-SELECT 1 FROM Employee WHERE employeeId = ? AND pin = ?;
