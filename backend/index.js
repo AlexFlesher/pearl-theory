@@ -1,4 +1,3 @@
-
 const path = require("path");
 const express = require("express");
 const { Pool } = require("pg");
@@ -10,7 +9,7 @@ const port = process.env.PORT || 3000;
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
-// Connect to the Project 2 PostgreSQL database.
+// Connect to the PostgreSQL database.
 const pool = new Pool({
     user: process.env.PSQL_USER,
     host: process.env.PSQL_HOST,
@@ -20,17 +19,17 @@ const pool = new Pool({
     ssl: { rejectUnauthorized: false }
 });
 
-// Render can check this endpoint without needing database access.
+// Health endpoint
 app.get("/health", (req, res) => {
-    res.send("OK");
+    res.send("Health page is online.");
 });
 
-// Temporary homepage; replace with the Portal Hub in Section 2.
+// Temporary homepage
 app.get("/", (req, res) => {
-    res.send("Bubble tea POS is online. Portal Hub coming next.");
+    res.send("BubbleTea POS is online.");
 });
 
-// Check whether PostgreSQL is reachable.
+// Check PostgreSQL connection status
 app.get("/health/db", async (req, res) => {
     try {
         await pool.query("SELECT NOW()");
@@ -41,7 +40,7 @@ app.get("/health/db", async (req, res) => {
     }
 });
 
-// Display menu items from the existing database.
+// Display menu items from the database.
 app.get("/menu", async (req, res) => {
     try {
         const result = await pool.query("SELECT * FROM MenuItem");
@@ -52,7 +51,7 @@ app.get("/menu", async (req, res) => {
     }
 });
 
-// Close the database pool when the application stops.
+// Close the database when the application stops.
 async function shutdown() {
     await pool.end();
     process.exit(0);

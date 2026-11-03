@@ -2,7 +2,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Bubble tea POS web application",
+  "description": "BubbleTea POS Web Application",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
