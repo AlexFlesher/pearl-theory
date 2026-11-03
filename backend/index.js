@@ -8,8 +8,17 @@ const port = process.env.PORT || 3000;
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.use(express.static(path.join(__dirname, "public")));
 
-// Connect to the PostgreSQL database.
+const vendorName = "Pearl Theory";
+
+const interfaces = [
+    { path: "/manager", name: "Manager Dashboard", description: "Menu, inventory, and reports" },
+    { path: "/cashier", name: "Cashier Screen", description: "Take and submit orders" },
+    { path: "/customer", name: "Customer Kiosk", description: "Browse drinks and place orders" },
+    { path: "/kitchen", name: "Kitchen Display", description: "View and complete incoming orders" }
+];
+
 const pool = new Pool({
     user: process.env.PSQL_USER,
     host: process.env.PSQL_HOST,
@@ -19,17 +28,21 @@ const pool = new Pool({
     ssl: { rejectUnauthorized: false }
 });
 
-// Health endpoint
+// Read the available menu items from the PostgreSQL database
+async function getAvailableMenuItems() {
+    const result = await pool.query(`
+        SELECT itemId AS id, itemName AS name, price, category
+        FROM MenuItem
+        WHERE availabilityStatus = TRUE
+        ORDER BY category, itemName
+    `);
+    return result.rows;
+}
+
 app.get("/health", (req, res) => {
     res.send("Health page is online.");
 });
 
-// Temporary homepage
-app.get("/", (req, res) => {
-    res.send("BubbleTea POS is online.");
-});
-
-// Check PostgreSQL connection status
 app.get("/health/db", async (req, res) => {
     try {
         await pool.query("SELECT NOW()");
@@ -40,18 +53,42 @@ app.get("/health/db", async (req, res) => {
     }
 });
 
-// Display menu items from the database.
-app.get("/menu", async (req, res) => {
+app.get("/", (req, res) => {
+    res.render("portal", { vendorName, interfaces });
+});
+
+// Starting pages for the manager, cashier, and kitchen interfaces.
+for (const page of interfaces) {
+    if (page.path !== "/customer") {
+        app.get(page.path, (req, res) => {
+            res.render("interface", { vendorName, page });
+        });
+    }
+}
+
+// Customer kiosk with live PostgreSQL menu data.
+app.get("/customer", async (req, res) => {
     try {
-        const result = await pool.query("SELECT * FROM MenuItem");
-        res.render("menu", { menuitems: result.rows });
+        const menuitems = await getAvailableMenuItems();
+        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
+        res.render("customer", { vendorName, menuitems, categories });
     } catch (error) {
-        console.error("Menu error:", error);
-        res.status(500).send("Failed to load menu");
+        console.error("Customer menu error:", error);
+        res.status(500).send("Menu is temporarily unavailable.");
     }
 });
 
-// Close the database when the application stops.
+// Keep the separate menu route for simple database/menu testing.
+app.get("/menu", async (req, res) => {
+    try {
+        const menuitems = await getAvailableMenuItems();
+        res.render("menu", { vendorName, menuitems });
+    } catch (error) {
+        console.error("Menu error:", error);
+        res.status(500).send("Menu is temporarily unavailable.");
+    }
+});
+
 async function shutdown() {
     await pool.end();
     process.exit(0);
