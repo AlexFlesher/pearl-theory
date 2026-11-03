@@ -37,16 +37,18 @@
                 <div>
                     <h2 id="menu-title">Explore the menu</h2>
                 </div>
-                <label class="search-label" for="menu-search">Search drinks
-                    <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
-                </label>
             </div>
 
             <div class="filters" role="group" aria-label="Filter drinks by category">
                 <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
+
                 <% for (const category of categories) { %>
                     <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
                 <% } %>
+
+                <label class="search-label" for="menu-search">Search
+                    <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+                </label>
             </div>
 
             <p id="menu-count" class="menu-count" aria-live="polite"><%= menuitems.length %> drinks available</p>
