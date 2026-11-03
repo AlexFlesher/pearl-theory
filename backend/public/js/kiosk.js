@@ -29,16 +29,19 @@ function filterMenu() {
     menuEmpty.hidden = visibleCount !== 0;
 }
 
-for (const button of filterButtons) {
-    button.addEventListener("click", () => {
-        selectedCategory = button.dataset.category;
-        for (const otherButton of filterButtons) {
-            otherButton.setAttribute("aria-pressed", String(otherButton === button));
-        }
-        
-        filterMenu();
-    });
-}
+// Only run on pages that have the menu search controls
+if (searchInput && menuCount && menuEmpty) {
+    for (const button of filterButtons) {
+        button.addEventListener("click", () => {
+            selectedCategory = button.dataset.category;
+            for (const otherButton of filterButtons) {
+                otherButton.setAttribute("aria-pressed", String(otherButton === button));
+            }
 
-searchInput.addEventListener("input", filterMenu);
-filterMenu();
+            filterMenu();
+        });
+    }
+
+    searchInput.addEventListener("input", filterMenu);
+    filterMenu();
+}
