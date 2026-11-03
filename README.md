@@ -12,3 +12,32 @@ The initial release establishes a deployed web application with the following fu
 - Weather-based drink recommendations using the Open-Meteo API.
 
 The Manager, Cashier, and Kitchen interfaces currently serve as placeholders for future development.
+
+## Run Locally
+
+Navigate to the backend directory and install dependencies:
+
+```bash
+cd backend
+npm ci
+```
+
+Create a `.env` file in `backend/` using `.env.example` and enter the PostgreSQL credentials.
+
+Start the server:
+
+```bash
+npm start
+```
+
+Open `http://localhost:3000` to access the Portal Hub.
+
+## Project Structure
+
+| Directory | Contents |
+|---|---|
+| `backend/views/` | EJS templates for the interfaces |
+| `backend/public/` | CSS and client-side JavaScript |
+| `backend/index.js` | Express server, routes, and database connection |
+| `database/` | Database resources from Project 2 |
+| `tests/` | Sprint 1 test cases |
