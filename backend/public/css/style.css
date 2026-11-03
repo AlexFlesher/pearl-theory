@@ -1,0 +1,183 @@
+:root {
+    --background: #f7f3ed;
+    --surface: white;
+    --ink: #27221d;
+    --accent: #563b2d;
+    --border: #e4dbd1;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--ink);
+    font-family: Arial, sans-serif;
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid #a55117;
+}
+
+.kiosk-shell {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+.kiosk-header, .kiosk-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px 0;
+}
+
+.brand {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--accent);
+    color: white;
+    padding: 40px;
+    border-radius: 20px;
+}
+
+.hero h1 {
+    font-size: 42px;
+}
+
+.hero-bubble {
+    font-size: 80px;
+    flex-shrink: 0;
+}
+
+.hero-bubble {
+    font-size: 80px;
+}
+
+.weather-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f2dfce;
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 15px;
+}
+
+.button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+}
+
+.button-light {
+    background: var(--accent);
+    color: white;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-label input {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.filter-button {
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+}
+
+.filter-button[aria-pressed="true"] {
+    background: var(--accent);
+    color: white;
+}
+
+.drink-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.drink-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.drink-art {
+    background: #e9ddd0;
+    text-align: center;
+    padding: 30px;
+    font-size: 60px;
+}
+
+.drink-info {
+    padding: 20px;
+}
+
+.drink-category {
+    color: #5e544b;
+    font-size: 13px;
+}
+
+.drink-price {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 30px;
+}
+
+.simple-menu {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+.menu-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+.menu-table th, .menu-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.menu-table th {
+    background: var(--accent);
+    color: white;
+}
