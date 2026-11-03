@@ -20,9 +20,9 @@ function filterMenu() {
         }
     }
 
-    const drinkPlural = "";
+    let drinkPlural = "";
     if (visibleCount !== 1) {
-        drinkPlural = "s"
+        drinkPlural = "s";
     }
 
     menuCount.textContent = `${visibleCount} drink${drinkPlural} available`;
