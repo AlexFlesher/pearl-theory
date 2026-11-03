@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Menu | <%= vendorName %></title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/weather.js" defer></script>
+</head>
+<body>
+    <main class="simple-menu">
+        <h1><%= vendorName %> Menu</h1>
+
+        <section class="weather-panel" aria-labelledby="weather-title">
+            <div>
+                <h2 id="weather-title">Today's Boba Recommendation</h2>
+                <p id="recommendation" role="status" aria-live="polite">Find out what drink fits your weather!</p>
+            </div>
+            <button type="button" id="weather-button" class="button button-light">Use My Location</button>
+        </section>
+
+        <% if (menuitems.length === 0) { %>
+            <p>No drinks are currently available.</p>
+        <% } else { %>
+            <table class="menu-table">
+                <thead>
+                    <tr><th scope="col">Drink</th><th scope="col">Category</th><th scope="col">Price</th></tr>
+                </thead>
+                <tbody>
+                    <% for (const item of menuitems) { %>
+                        <tr>
+                            <td><%= item.name %></td>
+                            <td><%= item.category || 'Other' %></td>
+                            <td>$<%= Number(item.price).toFixed(2) %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        <% } %>
+
+        <p class="menu-footnote">Weather data by <a href="https://open-meteo.com/">Open-Meteo</a></p>
+    </main>
+</body>
+</html>
