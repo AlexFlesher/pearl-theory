@@ -207,3 +207,53 @@ button {
     outline: 3px solid #c48035;
     outline-offset: 3px;
 }
+
+/* Shopping cart */
+#cart-section,
+#confirmation-section {
+    background: white;
+    padding: 25px;
+    margin-top: 20px;
+    border-radius: 15px;
+}
+
+.cart-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.cart-item span:first-child {
+    margin-right: auto;
+}
+
+.cart-item button {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: white;
+}
+
+.add-to-cart {
+    margin-top: 10px;
+}
+
+#checkout-button,
+#back-button {
+    margin-top: 15px;
+    margin-right: 10px;
+}
+
+#checkout-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.drink-card:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #c48035;
+    outline-offset: 3px;
+}
