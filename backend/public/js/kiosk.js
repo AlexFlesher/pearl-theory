@@ -176,34 +176,3 @@ document.getElementById("new-order-button").addEventListener("click", function()
 
 // Load saved cart when page opens
 displayCart();
-
-// Keyboard navigation between drinks
-document.addEventListener("keydown", function(event) {
-    const cards = Array.from(document.querySelectorAll(".drink-card"))
-        .filter(card => !card.hidden);
-
-    const current = cards.indexOf(document.activeElement);
-
-    if (current === -1) {
-        return;
-    }
-
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-        event.preventDefault();
-        cards[(current + 1) % cards.length].focus();
-    }
-
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-        event.preventDefault();
-        cards[(current - 1 + cards.length) % cards.length].focus();
-    }
-
-    if (event.key === "Enter") {
-        event.preventDefault();
-        const button = cards[current].querySelector(".add-to-cart");
-
-        if (button) {
-            button.click();
-        }
-    }
-});
