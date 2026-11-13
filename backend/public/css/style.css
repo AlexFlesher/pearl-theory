@@ -1,9 +1,35 @@
+
 :root {
     --background: #f7f3ed;
     --surface: white;
     --ink: #27221d;
     --accent: #563b2d;
     --border: #e4dbd1;
+    --weather: #f2dfce;
+    --art: #e9ddd0;
+    --muted: #5e544b;
+    --price: #785747;
+    --font-size: 16px;
+}
+
+html[data-size="large"] {
+    --font-size: 19px;
+}
+
+html[data-size="extra-large"] {
+    --font-size: 22px;
+}
+
+html.high-contrast {
+    --background: black;
+    --surface: black;
+    --ink: white;
+    --accent: black;
+    --border: white;
+    --weather: black;
+    --art: black;
+    --muted: white;
+    --price: #ffe000;
 }
 
 [hidden] {
@@ -15,6 +41,7 @@ body {
     background: var(--background);
     color: var(--ink);
     font-family: Arial, sans-serif;
+    font-size: var(--font-size);
 }
 
 button, input {
@@ -27,6 +54,7 @@ button {
 
 :focus-visible {
     outline: 3px solid #a55117;
+    outline-offset: 3px;
 }
 
 .kiosk-shell {
@@ -38,18 +66,30 @@ button {
 .kiosk-header, .kiosk-footer {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
     padding: 20px 0;
 }
 
 .brand {
-    font-size: 26px;
+    font-size: 1.625em;
     font-weight: bold;
+}
+
+.kiosk-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .hero {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
     background: var(--accent);
     color: white;
     padding: 40px;
@@ -57,12 +97,7 @@ button {
 }
 
 .hero h1 {
-    font-size: 42px;
-}
-
-.hero-bubble {
-    font-size: 80px;
-    flex-shrink: 0;
+    font-size: 2.625em;
 }
 
 .hero-bubble {
@@ -73,7 +108,9 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #f2dfce;
+    flex-wrap: wrap;
+    gap: 15px;
+    background: var(--weather);
     padding: 20px;
     margin: 20px 0;
     border-radius: 15px;
@@ -90,12 +127,6 @@ button {
     color: white;
 }
 
-.section-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
 .search-label {
     margin-left: auto;
 }
@@ -104,6 +135,8 @@ button {
     padding: 12px;
     border: 1px solid var(--border);
     border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
 }
 
 .filters {
@@ -116,7 +149,8 @@ button {
 
 .filter-button {
     padding: 10px 20px;
-    background: white;
+    background: var(--surface);
+    color: var(--ink);
     border: 1px solid var(--border);
     border-radius: 10px;
 }
@@ -128,7 +162,7 @@ button {
 
 .drink-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
     gap: 20px;
 }
 
@@ -142,10 +176,31 @@ button {
 }
 
 .drink-art {
-    background: #e9ddd0;
-    text-align: center;
-    padding: 30px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 140px;
+    background: var(--art);
     font-size: 60px;
+}
+
+.customize-button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: var(--font-size);
+    font-weight: bold;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.drink-card:hover .customize-button,
+.drink-card:focus-within .customize-button {
+    opacity: 1;
 }
 
 .drink-info {
@@ -160,85 +215,14 @@ button {
 }
 
 .drink-category {
-    color: #5e544b;
-    font-size: 13px;
+    color: var(--muted);
+    font-size: 0.8125em;
     margin-bottom: 5px;
 }
 
 .empty-message {
     text-align: center;
     padding: 30px;
-}
-
-.simple-menu {
-    max-width: 900px;
-    margin: auto;
-    padding: 20px;
-}
-
-.menu-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: white;
-}
-
-.menu-table th, .menu-table td {
-    padding: 12px;
-    border-bottom: 1px solid var(--border);
-}
-
-.menu-table th {
-    background: var(--accent);
-    color: white;
-}
-
-.back-button {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 12px 20px;
-    background: #593127;
-    color: white;
-    text-decoration: none;
-    border-radius: 10px;
-    font-size: 16px;
-}
-
-.back-button:hover,
-.back-button:focus-visible {
-    background: #78483a;
-}
-
-.back-button:focus-visible {
-    outline: 3px solid #c48035;
-    outline-offset: 3px;
-}
-
-/* Shopping cart */
-#cart-section,
-#confirmation-section {
-    background: white;
-    padding: 25px;
-    margin-top: 20px;
-    border-radius: 15px;
-}
-
-.cart-item {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 15px 0;
-    border-bottom: 1px solid var(--border);
-}
-
-.cart-item span:first-child {
-    margin-right: auto;
-}
-
-.cart-item button {
-    padding: 5px 12px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: white;
 }
 
 .add-to-cart {
@@ -258,19 +242,318 @@ button {
 
 .cart-price {
     padding: 12px 15px;
-    background: #785747;
+    background: var(--price);
     border-left: 2px solid white;
     font-weight: bold;
     text-align: center;
+    white-space: nowrap;
 }
 
-#checkout-button,
-#back-button {
+#cart-section, #confirmation-section {
+    background: var(--surface);
+    padding: 25px;
+    margin-top: 20px;
+    border-radius: 15px;
+}
+
+.cart-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.cart-item span:first-child {
+    margin-right: auto;
+}
+
+.cart-item button {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+#checkout-button, #back-button {
     margin-top: 15px;
     margin-right: 10px;
+}
+
+#back-button {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
 }
 
 #checkout-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.accessibility-wrapper {
+    position: relative;
+}
+
+.accessibility-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 10;
+    width: 300px;
+    max-width: calc(100vw - 40px);
+    box-sizing: border-box;
+    padding: 20px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #0003;
+}
+
+.accessibility-panel h2 {
+    font-size: 1.2em;
+    margin: 0 0 15px;
+}
+
+.size-buttons, .panel-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.size-button {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 5px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.size-button[aria-pressed="true"] {
+    background: var(--accent);
+    color: white;
+}
+
+.accessibility-panel label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+}
+
+.accessibility-panel input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
+}
+
+.panel-actions .button {
+    flex: 1;
+}
+
+.button, .filter-button, .size-button, .cart-item button {
+    min-height: 44px;
+}
+
+.skip-link {
+    position: absolute;
+    top: -100px;
+    left: 10px;
+    z-index: 20;
+    padding: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+}
+
+.skip-link:focus {
+    top: 10px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.customize-dialog {
+    width: min(680px, calc(100vw - 30px));
+    max-height: calc(100vh - 30px);
+    box-sizing: border-box;
+    padding: 30px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.customize-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+#close-customize {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 32px;
+}
+
+.customize-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid var(--border);
+}
+
+.customize-image {
+    padding: 15px;
+    background: var(--art);
+    border-radius: 12px;
+    font-size: 60px;
+}
+
+.customize-header h2 {
+    margin: 0 0 5px;
+    font-size: 1.7em;
+}
+
+.customize-header p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.modifier-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: center;
+    gap: 15px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.modifier-options {
+    display: flex;
+}
+
+.modifier-options label {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.modifier-options input {
+    position: absolute;
+    opacity: 0;
+}
+
+.modifier-options span {
+    display: block;
+    padding: 12px 4px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid #9c7c68;
+    text-align: center;
+    cursor: pointer;
+}
+
+.modifier-options label:first-child span {
+    border-radius: 10px 0 0 10px;
+}
+
+.modifier-options label:last-child span {
+    border-radius: 0 10px 10px 0;
+}
+
+.modifier-options input:checked + span {
+    background: var(--accent);
+    color: white;
+}
+
+.modifier-options input:focus-visible + span {
+    outline: 3px solid #a55117;
+    outline-offset: 2px;
+}
+
+.customize-submit {
+    margin-top: 25px;
+    font-size: 1.1em;
+}
+
+html.high-contrast .cart-price,
+html.high-contrast .filter-button[aria-pressed="true"],
+html.high-contrast .size-button[aria-pressed="true"],
+html.high-contrast .modifier-options input:checked + span {
+    background: #ffe000;
+    color: black;
+}
+
+html.high-contrast .button-light {
+    border: 1px solid white;
+}
+
+html.high-contrast .modifier-options span {
+    border-color: white;
+}
+
+html.high-contrast a {
+    color: #ffe000;
+}
+
+html.high-contrast :focus-visible,
+html.high-contrast .modifier-options input:focus-visible + span {
+    outline-color: #ffe000;
+}
+
+html.high-contrast .accessibility-panel input {
+    accent-color: #ffe000;
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media (hover: none) {
+    .customize-button {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 500px) {
+    .customize-dialog {
+        padding: 20px;
+    }
+
+    .modifier-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .customize-image {
+        font-size: 40px;
+        padding: 10px;
+    }
 }

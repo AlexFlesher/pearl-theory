@@ -1,4 +1,4 @@
-// Filter the menu items
+
 const searchInput = document.getElementById("menu-search");
 const filterButtons = document.querySelectorAll(".filter-button");
 const drinkCards = document.querySelectorAll(".drink-card");
@@ -13,82 +13,86 @@ function filterMenu() {
     for (const card of drinkCards) {
         const matchesCategory = selectedCategory === "All" || card.dataset.category === selectedCategory;
         const matchesName = card.dataset.name.includes(search);
+
         card.hidden = !(matchesCategory && matchesName);
 
-        if (!card.hidden) {
-            visibleCount++;
-        }
+        if (!card.hidden) visibleCount++;
     }
 
-    let drinkPlural = "";
-    if (visibleCount !== 1) {
-        drinkPlural = "s";
-    }
-
-    menuCount.textContent = `${visibleCount} drink${drinkPlural} available`;
+    menuCount.textContent = `${visibleCount} drink${visibleCount === 1 ? "" : "s"} available`;
     menuEmpty.hidden = visibleCount !== 0;
 }
 
-// Only run on pages that have the menu search controls
-if (searchInput && menuCount && menuEmpty) {
-    for (const button of filterButtons) {
-        button.addEventListener("click", () => {
-            selectedCategory = button.dataset.category;
-            for (const otherButton of filterButtons) {
-                otherButton.setAttribute("aria-pressed", String(otherButton === button));
-            }
+for (const button of filterButtons) {
+    button.addEventListener("click", function () {
+        selectedCategory = button.dataset.category;
 
-            filterMenu();
-        });
-    }
+        for (const other of filterButtons) {
+            other.setAttribute("aria-pressed", String(other === button));
+        }
 
-    searchInput.addEventListener("input", filterMenu);
-    filterMenu();
+        filterMenu();
+    });
 }
 
-// Shopping cart
+searchInput.addEventListener("input", filterMenu);
+filterMenu();
+
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
 const menuSection = document.querySelector(".menu-section");
 const cartSection = document.getElementById("cart-section");
 const confirmationSection = document.getElementById("confirmation-section");
+const cartItems = document.getElementById("cart-items");
+const cartCount = document.getElementById("cart-count");
+const cartStatus = document.getElementById("cart-status");
 
 function saveCart() {
     localStorage.setItem("cart", JSON.stringify(cart));
     displayCart();
 }
 
-// Add drinks to cart
-const addButtons = document.querySelectorAll(".add-to-cart");
-
-for (const button of addButtons) {
-    button.addEventListener("click", function() {
+for (const button of document.querySelectorAll(".add-to-cart")) {
+    button.addEventListener("click", function () {
         const id = button.dataset.id;
         const name = button.dataset.name;
         const price = Number(button.dataset.price);
 
-        // Check if the drink is already in the cart
         const existingDrink = cart.find(drink => drink.id === id);
 
         if (existingDrink) {
             existingDrink.quantity++;
         } else {
-            cart.push({
-                id: id,
-                name: name,
-                price: price,
-                quantity: 1
-            });
+            cart.push({ id, name, price, quantity: 1 });
         }
 
         saveCart();
+        cartStatus.textContent = `${name} added to cart.`;
     });
 }
 
-// Display cart contents
+function changeQuantity(index, amount) {
+    cart[index].quantity += amount;
+
+    if (cart[index].quantity <= 0) {
+        cart.splice(index, 1);
+    }
+
+    saveCart();
+    cartStatus.textContent = `Cart contains ${cartCount.textContent} drinks.`;
+
+    const rows = cartItems.querySelectorAll(".cart-item");
+
+    if (rows.length === 0) {
+        document.getElementById("back-button").focus();
+    } else {
+        const row = rows[Math.min(index, rows.length - 1)];
+        row.querySelector(amount > 0 ? ".increase" : ".decrease").focus();
+    }
+}
+
 function displayCart() {
-    const cartItems = document.getElementById("cart-items");
-    cartItems.innerHTML = "";
+    cartItems.replaceChildren();
 
     let total = 0;
     let count = 0;
@@ -103,31 +107,24 @@ function displayCart() {
         row.className = "cart-item";
 
         const name = document.createElement("span");
-        name.textContent = drink.name + " - $" + drink.price.toFixed(2);
+        name.textContent = `${drink.name} - $${drink.price.toFixed(2)}`;
 
         const decrease = document.createElement("button");
+        decrease.type = "button";
+        decrease.className = "decrease";
         decrease.textContent = "-";
-
-        decrease.addEventListener("click", function() {
-            drink.quantity--;
-
-            if (drink.quantity === 0) {
-                cart.splice(i, 1);
-            }
-
-            saveCart();
-        });
+        decrease.setAttribute("aria-label", `Remove one ${drink.name}`);
+        decrease.addEventListener("click", () => changeQuantity(i, -1));
 
         const quantity = document.createElement("span");
-        quantity.textContent = drink.quantity;
+        quantity.textContent = `Qty: ${drink.quantity}`;
 
         const increase = document.createElement("button");
+        increase.type = "button";
+        increase.className = "increase";
         increase.textContent = "+";
-
-        increase.addEventListener("click", function() {
-            drink.quantity++;
-            saveCart();
-        });
+        increase.setAttribute("aria-label", `Add one ${drink.name}`);
+        increase.addEventListener("click", () => changeQuantity(i, 1));
 
         row.append(name, decrease, quantity, increase);
         cartItems.appendChild(row);
@@ -138,41 +135,150 @@ function displayCart() {
     }
 
     document.getElementById("cart-total").textContent = total.toFixed(2);
-    document.getElementById("cart-count").textContent = count;
+    cartCount.textContent = count;
     document.getElementById("checkout-button").disabled = cart.length === 0;
 }
 
-// Open cart
-document.getElementById("cart-button").addEventListener("click", function() {
-    menuSection.hidden = true;
-    confirmationSection.hidden = true;
-    cartSection.hidden = false;
-});
+function showSection(section) {
+    menuSection.hidden = section !== menuSection;
+    cartSection.hidden = section !== cartSection;
+    confirmationSection.hidden = section !== confirmationSection;
 
-// Return to menu
-document.getElementById("back-button").addEventListener("click", function() {
-    cartSection.hidden = true;
-    menuSection.hidden = false;
-});
+    document.getElementById("skip-menu").hidden = section !== menuSection;
 
-// Place order
-document.getElementById("checkout-button").addEventListener("click", function() {
-    if (cart.length === 0) {
-        return;
+    if (section === menuSection) {
+        document.getElementById("menu-title").focus();
+    } else if (section === cartSection) {
+        document.getElementById("cart-title").focus();
+    } else {
+        document.getElementById("confirmation-title").focus();
     }
+}
+
+document.getElementById("cart-button").addEventListener("click", () => {
+    showSection(cartSection);
+});
+
+document.getElementById("back-button").addEventListener("click", () => {
+    showSection(menuSection);
+});
+
+document.getElementById("checkout-button").addEventListener("click", () => {
+    if (cart.length === 0) return;
 
     cart = [];
     saveCart();
-
-    cartSection.hidden = true;
-    confirmationSection.hidden = false;
+    showSection(confirmationSection);
 });
 
-// Start a new order
-document.getElementById("new-order-button").addEventListener("click", function() {
-    confirmationSection.hidden = true;
-    menuSection.hidden = false;
+document.getElementById("new-order-button").addEventListener("click", () => {
+    showSection(menuSection);
 });
 
-// Load saved cart when page opens
+const panel = document.getElementById("accessibility-panel");
+const accessibilityButton = document.getElementById("accessibility-toggle");
+const contrastToggle = document.getElementById("contrast-toggle");
+const motionToggle = document.getElementById("motion-toggle");
+const sizeButtons = document.querySelectorAll(".size-button");
+
+let textSize = localStorage.getItem("text-size") || "normal";
+
+contrastToggle.checked = localStorage.getItem("high-contrast") === "true";
+motionToggle.checked = localStorage.getItem("reduce-motion") === "true";
+
+function applySettings() {
+    document.documentElement.dataset.size = textSize;
+    document.documentElement.classList.toggle("high-contrast", contrastToggle.checked);
+    document.documentElement.classList.toggle("reduce-motion", motionToggle.checked);
+
+    for (const button of sizeButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.size === textSize));
+    }
+
+    localStorage.setItem("text-size", textSize);
+    localStorage.setItem("high-contrast", contrastToggle.checked);
+    localStorage.setItem("reduce-motion", motionToggle.checked);
+}
+
+function closePanel() {
+    panel.hidden = true;
+    accessibilityButton.setAttribute("aria-expanded", "false");
+}
+
+accessibilityButton.addEventListener("click", function () {
+    panel.hidden = !panel.hidden;
+    accessibilityButton.setAttribute("aria-expanded", String(!panel.hidden));
+
+    if (!panel.hidden) {
+        panel.querySelector('.size-button[aria-pressed="true"]').focus();
+    } else {
+        accessibilityButton.focus();
+    }
+});
+
+document.getElementById("close-accessibility").addEventListener("click", function () {
+    closePanel();
+    accessibilityButton.focus();
+});
+
+for (const button of sizeButtons) {
+    button.addEventListener("click", function () {
+        textSize = button.dataset.size;
+        applySettings();
+    });
+}
+
+contrastToggle.addEventListener("change", applySettings);
+motionToggle.addEventListener("change", applySettings);
+
+document.getElementById("reset-accessibility").addEventListener("click", function () {
+    textSize = "normal";
+    contrastToggle.checked = false;
+    motionToggle.checked = false;
+    applySettings();
+});
+
+document.addEventListener("click", function (event) {
+    if (!event.target.closest(".accessibility-wrapper")) {
+        closePanel();
+    }
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !panel.hidden) {
+        closePanel();
+        accessibilityButton.focus();
+        return;
+    }
+
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const isFilter = event.target.classList.contains("filter-button");
+    const isDrink = event.target.classList.contains("add-to-cart");
+
+    if (!isFilter && !isDrink) return;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    if (isFilter && ["ArrowUp", "ArrowDown"].includes(event.key)) return;
+
+    const buttons = isFilter
+        ? Array.from(filterButtons)
+        : Array.from(document.querySelectorAll(".drink-card:not([hidden]) .add-to-cart"));
+
+    const columns = isFilter ? 1 :
+        getComputedStyle(document.querySelector(".drink-grid")).gridTemplateColumns.split(" ").length;
+
+    let next = buttons.indexOf(event.target);
+
+    if (event.key === "ArrowLeft") next--;
+    if (event.key === "ArrowRight") next++;
+    if (event.key === "ArrowUp") next -= columns;
+    if (event.key === "ArrowDown") next += columns;
+
+    if (buttons[next]) {
+        event.preventDefault();
+        buttons[next].focus();
+    }
+});
+
+applySettings();
 displayCart();
