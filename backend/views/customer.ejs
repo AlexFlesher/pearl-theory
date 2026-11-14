@@ -9,13 +9,56 @@
     <script src="/js/kiosk.js" defer></script>
 </head>
 <body>
+    <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
+
     <main class="kiosk-shell">
         <header class="kiosk-header">
             <div class="brand"><%= vendorName %></div>
-            <button type="button" id="cart-button" class="button button-light">
-                View Cart (<span id="cart-count">0</span>)
-            </button>
+
+            <div class="kiosk-actions">
+                <div class="accessibility-wrapper">
+                    <button type="button" id="accessibility-toggle"
+                            class="button button-light"
+                            aria-expanded="false"
+                            aria-controls="accessibility-panel">
+                        Accessibility
+                    </button>
+
+                    <div id="accessibility-panel" class="accessibility-panel"
+                         aria-label="Accessibility Settings" hidden>
+                        <h2>Accessibility Settings</h2>
+
+                        <p>Text Size</p>
+                        <div class="size-buttons" role="group" aria-label="Text Size">
+                            <button type="button" class="size-button" data-size="normal" aria-pressed="true">Normal</button>
+                            <button type="button" class="size-button" data-size="large" aria-pressed="false">Large</button>
+                            <button type="button" class="size-button" data-size="extra-large" aria-pressed="false">A+</button>
+                        </div>
+
+                        <label>
+                            High Contrast
+                            <input type="checkbox" id="contrast-toggle">
+                        </label>
+
+                        <label>
+                            Reduce Motion
+                            <input type="checkbox" id="motion-toggle">
+                        </label>
+
+                        <div class="panel-actions">
+                            <button type="button" id="reset-accessibility" class="button button-light">Reset</button>
+                            <button type="button" id="close-accessibility" class="button button-light">Close</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="cart-button" class="button button-light">
+                    View Cart (<span id="cart-count">0</span>)
+                </button>
+            </div>
         </header>
+
+        <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
 
         <section class="hero" aria-labelledby="welcome-title">
             <div>
@@ -31,71 +74,87 @@
                 <h2 id="weather-title">Need a suggestion?</h2>
                 <p id="recommendation" role="status" aria-live="polite">See which kind of tea fits your weather.</p>
             </div>
-            <button type="button" id="weather-button" class="button button-light">Use My Location</button>
+            <button type="button" id="weather-button" class="button button-light">
+                Use My Location
+            </button>
         </section>
 
         <section class="menu-section" aria-labelledby="menu-title">
             <div class="section-heading">
-                <div>
-                    <h2 id="menu-title">Explore the menu</h2>
-                </div>
+                <h2 id="menu-title" tabindex="-1">Explore the menu</h2>
             </div>
 
             <div class="filters" role="group" aria-label="Filter drinks by category">
                 <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
 
                 <% for (const category of categories) { %>
-                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
+                    <button type="button" class="filter-button"
+                            data-category="<%= category %>" aria-pressed="false">
+                        <%= category %>
+                    </button>
                 <% } %>
 
-                <label class="search-label" for="menu-search">Search
+                <label class="search-label" for="menu-search">
+                    Search
                     <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
                 </label>
             </div>
 
-            <p id="menu-count" class="menu-count" aria-live="polite"><%= menuitems.length %> drinks available</p>
+            <p id="menu-count" class="menu-count" aria-live="polite">
+                <%= menuitems.length %> drinks available
+            </p>
 
             <div class="drink-grid">
                 <% for (const item of menuitems) { %>
-                    <article class="drink-card" tabindex="0" data-category="<%= item.category || 'Other' %>" data-name="<%= item.name.toLowerCase() %>">
-                        <div class="drink-art" aria-hidden="true">🧋</div>
+                    <article class="drink-card"
+                             data-category="<%= item.category || 'Other' %>"
+                             data-name="<%= item.name.toLowerCase() %>">
+
+                        <div class="drink-art">
+                            <span class="drink-emoji" aria-hidden="true">🧋</span>
+                            <button type="button" class="customize-button"
+                                    aria-label="Customize <%= item.name %>">
+                                Customize
+                            </button>
+                        </div>
+
                         <div class="drink-info">
                             <p class="drink-category"><%= item.category || 'Other' %></p>
                             <h3><%= item.name %></h3>
-                            <p class="drink-price">$<%= Number(item.price).toFixed(2) %></p>
 
                             <button type="button" class="button button-light add-to-cart"
-                                data-id="<%= item.id %>"
-                                data-name="<%= item.name %>"
-                                data-price="<%= item.price %>">
-                                Add to Cart
+                                    data-id="<%= item.id %>"
+                                    data-name="<%= item.name %>"
+                                    data-price="<%= item.price %>"
+                                    aria-label="Add <%= item.name %> to cart for $<%= Number(item.price).toFixed(2) %>">
+                                <span class="cart-text">Add to Cart</span>
+                                <span class="cart-price">$<%= Number(item.price).toFixed(2) %></span>
                             </button>
                         </div>
                     </article>
                 <% } %>
             </div>
 
-            <p id="menu-empty" class="empty-message" <%= menuitems.length ? 'hidden' : '' %>>No matching drinks found.</p>
+            <p id="menu-empty" class="empty-message" <%= menuitems.length ? 'hidden' : '' %>>
+                No matching drinks found.
+            </p>
         </section>
 
         <section id="cart-section" hidden>
-            <h2>Your Cart</h2>
-
+            <h2 id="cart-title" tabindex="-1">Your Cart</h2>
             <div id="cart-items"></div>
-
             <h3>Total: $<span id="cart-total">0.00</span></h3>
 
             <button type="button" id="checkout-button" class="button button-light">
                 Place Order
             </button>
-
             <button type="button" id="back-button" class="button">
                 Continue Shopping
             </button>
         </section>
 
         <section id="confirmation-section" hidden>
-            <h2>Order Placed!</h2>
+            <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
             <p>Thank you for your order.</p>
 
             <button type="button" id="new-order-button" class="button button-light">
@@ -108,5 +167,43 @@
             <span>Weather data: <a href="https://open-meteo.com/">Open-Meteo</a></span>
         </footer>
     </main>
+
+    <dialog id="customize-dialog" class="customize-dialog"
+            aria-labelledby="customize-title">
+        <form id="customize-form">
+            <button type="button" id="close-customize"
+                    aria-label="Close customization">&times;</button>
+
+            <div class="customize-header">
+                <div class="customize-image" aria-hidden="true">🧋</div>
+                <div>
+                    <h2 id="customize-title"></h2>
+                    <p>Customize your drink</p>
+                </div>
+            </div>
+
+            <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
+                <div class="modifier-row">
+                    <strong><%= mod %></strong>
+
+                    <div class="modifier-options" role="radiogroup" aria-label="<%= mod %>">
+                        <% for (const level of ["Light", "Regular", "Extra"]) { %>
+                            <label>
+                                <input type="radio" name="<%= mod %>"
+                                       value="<%= level %>"
+                                       <%= level === "Regular" ? "checked" : "" %>>
+                                <span><%= level %></span>
+                            </label>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <button type="submit" class="button button-light add-to-cart customize-submit">
+                <span class="cart-text">Add to Cart</span>
+                <span class="cart-price" id="customize-price">$0.00</span>
+            </button>
+        </form>
+    </dialog>
 </body>
 </html>
