@@ -198,8 +198,8 @@ button {
     transition: opacity 0.2s;
 }
 
-.drink-card:hover .customize-button,
-.drink-card:focus-within .customize-button {
+.drink-art:hover .customize-button,
+.customize-button:focus-visible {
     opacity: 1;
 }
 
