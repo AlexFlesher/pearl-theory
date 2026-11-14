@@ -1,4 +1,3 @@
-
 :root {
     --background: #f7f3ed;
     --surface: white;
@@ -556,4 +555,129 @@ html.reduce-motion *::after {
         font-size: 40px;
         padding: 10px;
     }
+}
+
+.portal {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 20px;
+    height: 100vh;
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.portal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 35px;
+    background: #fff5e8;
+    color: #563b2d;
+    border: 2px solid #785747;
+    border-radius: 35px;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.portal-card:hover {
+    background: #f2dfce;
+    transform: scale(1.02);
+}
+
+.portal-card h2 {
+    font-size: 26px;
+    margin: 15px 0;
+}
+
+.portal-icon {
+    font-size: 65px;
+}
+
+.portal-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    width: 300px;
+    padding: 25px 20px;
+    box-sizing: border-box;
+    background: #563b2d;
+    color: white;
+    border-radius: 45px;
+    text-align: center;
+    box-shadow: 0 8px 25px #0003;
+}
+
+.portal-logo {
+    font-size: 75px;
+}
+
+.portal-center h1 {
+    font-size: 36px;
+    margin: 15px 0;
+}
+
+.portal-center p {
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.portal-location {
+    display: inline-block;
+    padding: 12px 18px;
+    background: #fff1de;
+    color: #563b2d;
+    border-radius: 25px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+@media (max-width: 700px) {
+    .portal {
+        margin: 10px auto;
+        gap: 15px;
+    }
+
+    .portal-center {
+        position: static;
+        transform: none;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        width: 100%;
+    }
+
+    .portal-card {
+        min-height: 150px;
+        padding: 15px;
+        justify-content: center !important;
+    }
+
+    .portal-card h2 {
+        font-size: 18px;
+    }
+
+    .portal-icon {
+        font-size: 40px;
+    }
+}
+
+.portal-card:nth-child(1) > *,
+.portal-card:nth-child(3) > * {
+    position: relative;
+    left: -30px;
+}
+
+.portal-card:nth-child(2) > *,
+.portal-card:nth-child(4) > * {
+    position: relative;
+    left: 30px;
 }
