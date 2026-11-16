@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cashier Screen | <%= vendorName %></title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <a href="#menu-title" class="skip-link">Skip to Menu</a>
+    <main class="kiosk-shell">
+        <header class="kiosk-header">
+            <div class="brand"><%= vendorName %></div>
+            <a href="/" class="button button-light">Back to Interface Select</a>
+        </header>
+
+        <section class="hero" aria-labelledby="cashier-title">
+            <div>
+                <p class="eyebrow">Cashier Screen</p>
+                <h1 id="cashier-title">View the menu</h1>
+                <p>Browse available drinks and prices.</p>
+            </div>
+            <div class="hero-bubble" aria-hidden="true">🧋</div>
+        </section>
+
+        <section class="menu-section" aria-labelledby="menu-title">
+            <div class="section-heading">
+                <h2 id="menu-title" tabindex="-1">Menu</h2>
+            </div>
+
+            <div class="drink-grid">
+                <% for (const item of menuitems) { %>
+                    <article class="drink-card">
+                        <div class="drink-art">
+                            <span class="drink-emoji" aria-hidden="true">🧋</span>
+                        </div>
+                        <div class="drink-info">
+                            <p class="drink-category"><%= item.category || 'Other' %></p>
+                            <h3><%= item.name %></h3>
+                            <p class="cashier-price">$<%= Number(item.price).toFixed(2) %></p>
+                        </div>
+                    </article>
+                <% } %>
+            </div>
+
+            <p id="menu-empty" class="empty-message" <%= menuitems.length ? 'hidden' : '' %>>
+                No drinks are currently available.
+            </p>
+        </section>
+
+        <footer class="kiosk-footer">
+            <span><%= vendorName %></span>
+            <span>Cashier menu view</span>
+        </footer>
+    </main>
+</body>
+</html>

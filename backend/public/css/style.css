@@ -496,3 +496,9 @@ html.reduce-motion *::after {
     .portal-card h2 { font-size: 18px; }
     .portal-icon { font-size: 40px; }
 }
+
+.cashier-price {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0;
+}

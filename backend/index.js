@@ -59,12 +59,22 @@ app.get("/", (req, res) => {
 
 // Starting pages for the manager, cashier, and kitchen interfaces.
 for (const page of interfaces) {
-    if (page.path !== "/customer") {
+    if (page.path !== "/customer" && page.path !== "/cashier") {
         app.get(page.path, (req, res) => {
             res.render("interface", { vendorName, page });
         });
     }
 }
+
+app.get("/cashier", async (req, res) => {
+    try {
+        const menuitems = await getAvailableMenuItems();
+        res.render("cashier", { vendorName, menuitems });
+    } catch (error) {
+        console.error("Cashier menu error:", error);
+        res.status(500).send("Menu is temporarily unavailable.");
+    }
+});
 
 // Customer kiosk with live PostgreSQL menu data.
 app.get("/customer", async (req, res) => {
