@@ -83,8 +83,32 @@ button { cursor: pointer; }
     border-radius: 20px;
 }
 
-.hero h1 { font-size: 2.625em; }
-.hero-bubble { font-size: 80px; }
+
+.hero h1 {
+    font-size: 4.5em;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.1;
+    margin: 10px 0;
+}
+
+.hero-bubble {
+    font-size: 80px;
+}
+
+
+.kiosk-header .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 48px;
+    line-height: 1;
+}
+
+.kiosk-header a.button {
+    text-decoration: none;
+}
 
 .weather-panel {
     background: var(--weather);
