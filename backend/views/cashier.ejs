@@ -24,30 +24,51 @@
             <div class="hero-bubble" aria-hidden="true">🧋</div>
         </section>
 
+
         <section class="menu-section" aria-labelledby="menu-title">
             <div class="section-heading">
-                <h2 id="menu-title" tabindex="-1">Menu</h2>
+                <h2 id="menu-title">Explore the menu</h2>
             </div>
 
-            <div class="drink-grid">
-                <% for (const item of menuitems) { %>
-                    <article class="drink-card">
-                        <div class="drink-art">
-                            <span class="drink-emoji" aria-hidden="true">🧋</span>
-                        </div>
-                        <div class="drink-info">
-                            <p class="drink-category"><%= item.category || 'Other' %></p>
-                            <h3><%= item.name %></h3>
-                            <p class="cashier-price">$<%= Number(item.price).toFixed(2) %></p>
-                        </div>
-                    </article>
-                <% } %>
-            </div>
+            <%
+                const categories = [...new Set(
+                    menuitems.map(item => item.category || 'Other')
+                )];
+            %>
 
-            <p id="menu-empty" class="empty-message" <%= menuitems.length ? 'hidden' : '' %>>
-                No drinks are currently available.
-            </p>
+            <% for (const category of categories) { %>
+                <div class="category-section">
+                    <h2><%= category %></h2>
+
+                    <div class="drink-grid">
+                        <% for (const item of menuitems) { %>
+                            <% if ((item.category || 'Other') === category) { %>
+                                <article class="drink-card">
+                                    <div class="drink-art">
+                                        <span class="drink-emoji" aria-hidden="true">🧋</span>
+                                    </div>
+
+                                    <div class="drink-info">
+                                        <p class="drink-category"><%= category %></p>
+                                        <h3><%= item.name %></h3>
+                                        <p class="cashier-price">
+                                            $<%= Number(item.price).toFixed(2) %>
+                                        </p>
+                                    </div>
+                                </article>
+                            <% } %>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <% if (menuitems.length === 0) { %>
+                <p class="empty-message">
+                    No drinks are currently available.
+                </p>
+            <% } %>
         </section>
+
 
         <footer class="kiosk-footer">
             <span><%= vendorName %></span>
