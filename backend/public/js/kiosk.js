@@ -1,4 +1,3 @@
-
 const searchInput = document.getElementById("menu-search");
 const filterButtons = document.querySelectorAll(".filter-button");
 const drinkCards = document.querySelectorAll(".drink-card");
