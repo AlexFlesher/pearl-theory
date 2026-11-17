@@ -1,17 +1,14 @@
 # Pearl Theory — Troupe 06
 
-A web-based point-of-sale (POS) system for a fictional bubble tea shop, developed for CSCE 331 at Texas A&M University. The application uses Node.js, Express, EJS, and PostgreSQL to provide separate interfaces for customers and employees.
+A web-based point-of-sale (POS) system for a fictional bubble tea shop, developed for CSCE 331 at Texas A&M University.
 
-## Sprint 1
+## Overview
 
-The initial release establishes a deployed web application with the following functionality:
+Pearl Theory is a web application designed to manage customer ordering and daily operations for a bubble tea shop. It provides separate interfaces for customers, cashiers, managers, and kitchen staff, with a focus on usability, accessibility, and efficient order management.
 
-- Portal Hub linking to the Manager, Cashier, Customer, and Kitchen interfaces.
-- Customer Kiosk displaying available drinks and prices from PostgreSQL.
-- Menu search and category filtering.
-- Weather-based drink recommendations using the Open-Meteo API.
+The application is built using Node.js, Express, EJS, and PostgreSQL, with additional API integrations to enhance the user experience.
 
-The Manager, Cashier, and Kitchen interfaces currently serve as placeholders for future development.
+For detailed development progress and changes, refer to the repository's GitHub Releases.
 
 ## Run Locally
 
@@ -30,7 +27,7 @@ Start the server:
 npm start
 ```
 
-Open `http://localhost:3000` to access the Portal Hub.
+Open `http://localhost:3000` to access the application.
 
 ## Project Structure
 
@@ -39,5 +36,5 @@ Open `http://localhost:3000` to access the Portal Hub.
 | `backend/views/` | EJS templates for the interfaces |
 | `backend/public/` | CSS and client-side JavaScript |
 | `backend/index.js` | Express server, routes, and database connection |
-| `database/` | Database resources from Project 2 |
-| `tests/` | Sprint 1 test cases |
+| `database/` | Database resources |
+| `tests/` | Project test cases |
