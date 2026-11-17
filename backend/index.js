@@ -49,6 +49,18 @@ async function getAllMenuItems() {
     return result.rows;
 }
 
+// Read ingredient stock levels and flag anything at or below its reorder amount
+async function getInventory() {
+    const result = await pool.query(`
+        SELECT ingredientName AS name, quantityAvailable AS quantity,
+               reorderAmount AS reorder, unitOfMeasure AS unit,
+               quantityAvailable <= reorderAmount AS low
+        FROM Ingredient
+        ORDER BY ingredientName
+    `);
+    return result.rows;
+}
+
 app.get("/health", (req, res) => {
     res.send("Health page is online.");
 });
@@ -100,7 +112,8 @@ app.get("/cashier", async (req, res) => {
 app.get("/manager", async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
-        res.render("manager", { vendorName, menuitems });
+        const inventory = await getInventory();
+        res.render("manager", { vendorName, menuitems, inventory });
     } catch (error) {
         console.error("Manager dashboard error:", error);
         res.status(500).send("Manager dashboard is temporarily unavailable.");

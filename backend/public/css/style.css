@@ -579,3 +579,5 @@ html.reduce-motion *::after {
 }
 
 .manager-table th { background: var(--art); }
+
+.manager-table .low-stock td { font-weight: bold; color: var(--price); }

@@ -45,6 +45,31 @@
                 </tbody>
             </table>
         </section>
+
+        <section class="manager-section" aria-labelledby="inventory-title">
+            <h2 id="inventory-title">Inventory</h2>
+            <p>Ingredients to reorder: <%= inventory.filter(item => item.low).length %></p>
+            <table class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Ingredient</th>
+                        <th scope="col">In stock</th>
+                        <th scope="col">Reorder at</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const item of inventory) { %>
+                        <tr class="<%= item.low ? "low-stock" : "" %>" data-low="<%= item.low %>">
+                            <td><%= item.name %></td>
+                            <td><%= Number(item.quantity) %> <%= item.unit %></td>
+                            <td><%= Number(item.reorder) %> <%= item.unit %></td>
+                            <td><%= item.low ? "Low" : "OK" %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
     </main>
 </body>
 </html>
