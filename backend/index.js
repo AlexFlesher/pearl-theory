@@ -68,6 +68,11 @@ async function getRecentOrders() {
     return result.rows;
 }
 
+// Allow Render to verify site health before deploying
+app.get("/health", (req, res) => {
+    res.status(200).send("OK");
+});
+
 // Portal Hub
 app.get("/", (req, res) => {
     res.render("portal", { vendorName });
