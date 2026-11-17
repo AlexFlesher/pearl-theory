@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manager Dashboard | <%= vendorName %></title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <a href="#menu-title" class="skip-link">Skip to Menu</a>
+    <main class="kiosk-shell">
+        <header class="kiosk-header">
+            <div class="brand"><%= vendorName %></div>
+            <a href="/" class="button button-light">Back to Interface Select</a>
+        </header>
+
+        <section class="hero" aria-labelledby="manager-title">
+            <div>
+                <p class="eyebrow">Manager Dashboard</p>
+                <h1 id="manager-title">Store overview</h1>
+                <p>Check the menu, inventory, and recent orders.</p>
+            </div>
+        </section>
+
+        <section class="manager-section" aria-labelledby="menu-title">
+            <h2 id="menu-title" tabindex="-1">Menu items</h2>
+            <table class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const item of menuitems) { %>
+                        <tr>
+                            <td><%= item.name %></td>
+                            <td><%= item.category || "Other" %></td>
+                            <td>$<%= Number(item.price).toFixed(2) %></td>
+                            <td><%= item.available ? "Available" : "Unavailable" %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

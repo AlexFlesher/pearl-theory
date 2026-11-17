@@ -39,6 +39,16 @@ async function getAvailableMenuItems() {
     return result.rows;
 }
 
+// Read every menu item for the manager, including unavailable ones
+async function getAllMenuItems() {
+    const result = await pool.query(`
+        SELECT itemId AS id, itemName AS name, price, category, availabilityStatus AS available
+        FROM MenuItem
+        ORDER BY category, itemName
+    `);
+    return result.rows;
+}
+
 app.get("/health", (req, res) => {
     res.send("Health page is online.");
 });
@@ -59,7 +69,7 @@ app.get("/", (req, res) => {
 
 // Starting pages for the manager, cashier, and kitchen interfaces.
 for (const page of interfaces) {
-    if (page.path !== "/customer" && page.path !== "/cashier") {
+    if (page.path !== "/customer" && page.path !== "/cashier" && page.path !== "/manager") {
         app.get(page.path, (req, res) => {
             res.render("interface", { vendorName, page });
         });
@@ -83,6 +93,17 @@ app.get("/cashier", async (req, res) => {
     } catch (error) {
         console.error("Cashier menu error:", error);
         res.status(500).send("Menu is temporarily unavailable.");
+    }
+});
+
+// Manager dashboard with menu data from PostgreSQL.
+app.get("/manager", async (req, res) => {
+    try {
+        const menuitems = await getAllMenuItems();
+        res.render("manager", { vendorName, menuitems });
+    } catch (error) {
+        console.error("Manager dashboard error:", error);
+        res.status(500).send("Manager dashboard is temporarily unavailable.");
     }
 });
 
