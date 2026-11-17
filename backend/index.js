@@ -11,6 +11,7 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
 
 const vendorName = "Pearl Theory";
+const recentOrderLimit = 10;
 
 const interfaces = [
     { path: "/manager", name: "Manager Dashboard", description: "Menu, inventory, and reports" },
@@ -58,6 +59,19 @@ async function getInventory() {
         FROM Ingredient
         ORDER BY ingredientName
     `);
+    return result.rows;
+}
+
+// Read the most recent orders along with the employee who took each one
+async function getRecentOrders() {
+    const result = await pool.query(`
+        SELECT o.orderId AS id, o.timestamp AS time, o.orderStatus AS status,
+               o.totalPrice AS total, e.employeeName AS employee
+        FROM Orders o
+        LEFT JOIN Employee e ON e.employeeId = o.processedByEmployee
+        ORDER BY o.timestamp DESC
+        LIMIT $1
+    `, [recentOrderLimit]);
     return result.rows;
 }
 
@@ -113,7 +127,9 @@ app.get("/manager", async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();
-        res.render("manager", { vendorName, menuitems, inventory });
+        const orders = await getRecentOrders();
+        const salesTotal = orders.reduce((sum, order) => sum + Number(order.total), 0);
+        res.render("manager", { vendorName, menuitems, inventory, orders, salesTotal });
     } catch (error) {
         console.error("Manager dashboard error:", error);
         res.status(500).send("Manager dashboard is temporarily unavailable.");

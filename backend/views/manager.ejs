@@ -70,6 +70,33 @@
                 </tbody>
             </table>
         </section>
+
+        <section class="manager-section" aria-labelledby="orders-title">
+            <h2 id="orders-title">Recent orders</h2>
+            <p>Total for these orders: $<%= salesTotal.toFixed(2) %></p>
+            <table class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Taken by</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const order of orders) { %>
+                        <tr>
+                            <td>#<%= order.id %></td>
+                            <td><%= new Date(order.time).toLocaleString("en-US") %></td>
+                            <td><%= order.employee || "Kiosk" %></td>
+                            <td><%= order.status %></td>
+                            <td>$<%= Number(order.total).toFixed(2) %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
     </main>
 </body>
 </html>
