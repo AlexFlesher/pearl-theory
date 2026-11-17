@@ -13,13 +13,6 @@ app.use(express.static(path.join(__dirname, "public")));
 const vendorName = "Pearl Theory";
 const recentOrderLimit = 10;
 
-const interfaces = [
-    { path: "/manager", name: "Manager Dashboard", description: "Menu, inventory, and reports" },
-    { path: "/cashier", name: "Cashier Screen", description: "Take and submit orders" },
-    { path: "/customer", name: "Customer Kiosk", description: "Browse drinks and place orders" },
-    { path: "/kitchen", name: "Kitchen Display", description: "View and complete incoming orders" }
-];
-
 const pool = new Pool({
     user: process.env.PSQL_USER,
     host: process.env.PSQL_HOST,
@@ -29,7 +22,7 @@ const pool = new Pool({
     ssl: { rejectUnauthorized: false }
 });
 
-// Read the available menu items from the PostgreSQL database
+// Get available drinks for the customer kiosk
 async function getAvailableMenuItems() {
     const result = await pool.query(`
         SELECT itemId AS id, itemName AS name, price, category
@@ -40,7 +33,7 @@ async function getAvailableMenuItems() {
     return result.rows;
 }
 
-// Read every menu item for the manager, including unavailable ones
+// Get all drinks for the manager
 async function getAllMenuItems() {
     const result = await pool.query(`
         SELECT itemId AS id, itemName AS name, price, category, availabilityStatus AS available
@@ -50,7 +43,7 @@ async function getAllMenuItems() {
     return result.rows;
 }
 
-// Read ingredient stock levels and flag anything at or below its reorder amount
+// Get ingredient inventory
 async function getInventory() {
     const result = await pool.query(`
         SELECT ingredientName AS name, quantityAvailable AS quantity,
@@ -62,7 +55,7 @@ async function getInventory() {
     return result.rows;
 }
 
-// Read the most recent orders along with the employee who took each one
+// Get recent orders
 async function getRecentOrders() {
     const result = await pool.query(`
         SELECT o.orderId AS id, o.timestamp AS time, o.orderStatus AS status,
@@ -75,86 +68,57 @@ async function getRecentOrders() {
     return result.rows;
 }
 
-app.get("/health", (req, res) => {
-    res.send("Health page is online.");
-});
-
-app.get("/health/db", async (req, res) => {
-    try {
-        await pool.query("SELECT NOW()");
-        res.send("Database connected");
-    } catch (error) {
-        console.error("Database connection error:", error);
-        res.status(500).send("Database connection failed");
-    }
-});
-
+// Portal Hub
 app.get("/", (req, res) => {
-    res.render("portal", { vendorName, interfaces });
+    res.render("portal", { vendorName });
 });
 
-// Starting pages for the manager, cashier, and kitchen interfaces.
-for (const page of interfaces) {
-    if (page.path !== "/customer" && page.path !== "/cashier" && page.path !== "/manager") {
-        app.get(page.path, (req, res) => {
-            res.render("interface", { vendorName, page });
-        });
-    }
-}
-
-
-app.get("/cashier", async (req, res) => {
-    try {
-        const menuitems = await getAvailableMenuItems();
-
-        const categories = [...new Set(
-            menuitems.map(item => item.category || "Other")
-        )];
-
-        res.render("cashier", {
-            vendorName,
-            menuitems,
-            categories
-        });
-    } catch (error) {
-        console.error("Cashier menu error:", error);
-        res.status(500).send("Menu is temporarily unavailable.");
-    }
+// Cashier Screen - Placeholder
+app.get("/cashier", (req, res) => {
+    res.render("cashier", { vendorName });
 });
 
-// Manager dashboard with menu data from PostgreSQL.
+// Kitchen Display - Placeholder
+app.get("/kitchen", (req, res) => {
+    res.render("kitchen", { vendorName });
+});
+
+// Manager Dashboard
 app.get("/manager", async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();
         const orders = await getRecentOrders();
         const salesTotal = orders.reduce((sum, order) => sum + Number(order.total), 0);
-        res.render("manager", { vendorName, menuitems, inventory, orders, salesTotal });
+
+        res.render("manager", {
+            vendorName,
+            menuitems,
+            inventory,
+            orders,
+            salesTotal
+        });
     } catch (error) {
         console.error("Manager dashboard error:", error);
         res.status(500).send("Manager dashboard is temporarily unavailable.");
     }
 });
 
-// Customer kiosk with live PostgreSQL menu data.
+// Customer Kiosk
 app.get("/customer", async (req, res) => {
     try {
         const menuitems = await getAvailableMenuItems();
-        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
-        res.render("customer", { vendorName, menuitems, categories });
+        const categories = [...new Set(
+            menuitems.map(item => item.category || "Other")
+        )];
+
+        res.render("customer", {
+            vendorName,
+            menuitems,
+            categories
+        });
     } catch (error) {
         console.error("Customer menu error:", error);
-        res.status(500).send("Menu is temporarily unavailable.");
-    }
-});
-
-// Keep the separate menu route for simple database/menu testing.
-app.get("/menu", async (req, res) => {
-    try {
-        const menuitems = await getAvailableMenuItems();
-        res.render("menu", { vendorName, menuitems });
-    } catch (error) {
-        console.error("Menu error:", error);
         res.status(500).send("Menu is temporarily unavailable.");
     }
 });
