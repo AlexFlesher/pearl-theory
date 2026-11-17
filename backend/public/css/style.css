@@ -581,3 +581,6 @@ html.reduce-motion *::after {
 .manager-table th { background: var(--art); }
 
 .manager-table .low-stock td { font-weight: bold; color: var(--price); }
+
+.manager-section .search-label { display: block; margin: 0 0 12px; }
+.manager-table tr[hidden] { display: none; }

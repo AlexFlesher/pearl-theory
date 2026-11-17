@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Manager Dashboard | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/manager.js" defer></script>
 </head>
 <body>
     <a href="#menu-title" class="skip-link">Skip to Menu</a>
@@ -24,7 +25,11 @@
 
         <section class="manager-section" aria-labelledby="menu-title">
             <h2 id="menu-title" tabindex="-1">Menu items</h2>
-            <table class="manager-table">
+            <label class="search-label" for="manager-menu-search">
+                Search
+                <input id="manager-menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+            </label>
+            <table id="manager-menu-table" class="manager-table">
                 <thead>
                     <tr>
                         <th scope="col">Name</th>
@@ -49,7 +54,11 @@
         <section class="manager-section" aria-labelledby="inventory-title">
             <h2 id="inventory-title">Inventory</h2>
             <p>Ingredients to reorder: <%= inventory.filter(item => item.low).length %></p>
-            <table class="manager-table">
+            <label>
+                <input id="low-stock-toggle" type="checkbox">
+                Show only low stock
+            </label>
+            <table id="inventory-table" class="manager-table">
                 <thead>
                     <tr>
                         <th scope="col">Ingredient</th>
