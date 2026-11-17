@@ -6,7 +6,7 @@ A web-based point-of-sale (POS) system for a fictional bubble tea shop, develope
 
 Pearl Theory is a web application designed to manage customer ordering and daily operations for a bubble tea shop. It provides separate interfaces for customers, cashiers, managers, and kitchen staff, with a focus on usability, accessibility, and efficient order management.
 
-The application is built using Node.js, Express, EJS, and PostgreSQL, with additional API integrations to enhance the user experience.
+The application is built using Node.js, Express, EJS, and PostgreSQL, with additional Open-Meteo API integrations to enhance the user experience.
 
 For detailed development progress and changes, refer to the repository's GitHub Releases.
 
