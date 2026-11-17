@@ -50,6 +50,17 @@ button { cursor: pointer; }
     padding: 20px;
 }
 
+.back-button {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 12px 20px;
+    background: #593127;
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
 .kiosk-header, .kiosk-footer {
     display: flex;
     justify-content: space-between;
