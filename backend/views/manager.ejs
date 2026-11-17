@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manager Dashboard | <%= vendorName %></title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/manager.js" defer></script>
+</head>
+<body>
+    <a href="#menu-title" class="skip-link">Skip to Menu</a>
+    <main class="kiosk-shell">
+        <header class="kiosk-header">
+            <div class="brand"><%= vendorName %></div>
+            <a href="/" class="button button-light">Back to Interface Select</a>
+        </header>
+
+        <section class="hero" aria-labelledby="manager-title">
+            <div>
+                <p class="eyebrow">Manager Dashboard</p>
+                <h1 id="manager-title">Store overview</h1>
+                <p>Check the menu, inventory, and recent orders.</p>
+            </div>
+        </section>
+
+        <section class="manager-section" aria-labelledby="menu-title">
+            <h2 id="menu-title" tabindex="-1">Menu items</h2>
+            <label class="search-label" for="manager-menu-search">
+                Search
+                <input id="manager-menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+            </label>
+            <table id="manager-menu-table" class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const item of menuitems) { %>
+                        <tr>
+                            <td><%= item.name %></td>
+                            <td><%= item.category || "Other" %></td>
+                            <td>$<%= Number(item.price).toFixed(2) %></td>
+                            <td><%= item.available ? "Available" : "Unavailable" %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="manager-section" aria-labelledby="inventory-title">
+            <h2 id="inventory-title">Inventory</h2>
+            <p>Ingredients to reorder: <%= inventory.filter(item => item.low).length %></p>
+            <label>
+                <input id="low-stock-toggle" type="checkbox">
+                Show only low stock
+            </label>
+            <table id="inventory-table" class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Ingredient</th>
+                        <th scope="col">In stock</th>
+                        <th scope="col">Reorder at</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const item of inventory) { %>
+                        <tr class="<%= item.low ? "low-stock" : "" %>" data-low="<%= item.low %>">
+                            <td><%= item.name %></td>
+                            <td><%= Number(item.quantity) %> <%= item.unit %></td>
+                            <td><%= Number(item.reorder) %> <%= item.unit %></td>
+                            <td><%= item.low ? "Low" : "OK" %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="manager-section" aria-labelledby="orders-title">
+            <h2 id="orders-title">Recent orders</h2>
+            <p>Total for these orders: $<%= salesTotal.toFixed(2) %></p>
+            <table class="manager-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Taken by</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for (const order of orders) { %>
+                        <tr>
+                            <td>#<%= order.id %></td>
+                            <td><%= new Date(order.time).toLocaleString("en-US") %></td>
+                            <td><%= order.employee || "Kiosk" %></td>
+                            <td><%= order.status %></td>
+                            <td>$<%= Number(order.total).toFixed(2) %></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

@@ -558,3 +558,29 @@ html.reduce-motion *::after {
 .category-section[hidden] {
     display: none;
 }
+
+/* Manager dashboard tables */
+.manager-section {
+    margin-top: 32px;
+    overflow-x: auto;
+}
+
+.manager-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+}
+
+.manager-table th,
+.manager-table td {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.manager-table th { background: var(--art); }
+
+.manager-table .low-stock td { font-weight: bold; color: var(--price); }
+
+.manager-section .search-label { display: block; margin: 0 0 12px; }
+.manager-table tr[hidden] { display: none; }
