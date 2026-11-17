@@ -66,10 +66,20 @@ for (const page of interfaces) {
     }
 }
 
+
 app.get("/cashier", async (req, res) => {
     try {
         const menuitems = await getAvailableMenuItems();
-        res.render("cashier", { vendorName, menuitems });
+
+        const categories = [...new Set(
+            menuitems.map(item => item.category || "Other")
+        )];
+
+        res.render("cashier", {
+            vendorName,
+            menuitems,
+            categories
+        });
     } catch (error) {
         console.error("Cashier menu error:", error);
         res.status(500).send("Menu is temporarily unavailable.");

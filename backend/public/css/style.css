@@ -502,3 +502,35 @@ html.reduce-motion *::after {
     font-weight: 700;
     margin: 0.75rem 0 0;
 }
+
+
+/* Cashier menu search */
+.menu-search {
+    margin: 1.5rem 0 2rem;
+}
+
+.menu-search label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.menu-search input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.menu-search input:focus {
+    outline: 2px solid #7b4b9e;
+    outline-offset: 2px;
+}
+
+/* Ensure hidden drinks and categories stay hidden */
+.drink-card[hidden],
+.category-section[hidden] {
+    display: none;
+}
