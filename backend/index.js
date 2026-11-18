@@ -1,9 +1,11 @@
 const path = require("path");
 const express = require("express");
-const { Pool } = require("pg");
 const session = require("express-session");
 const passport = require("passport");
+const { Pool } = require("pg");
+
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
+const crypto = require("crypto");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
@@ -222,6 +224,21 @@ app.use([
 app.post("/api/orders", async (req, res) => {
     const items = req.body && req.body.items;
 
+    // Get the discount code, if provided
+    let discountCode = "";
+
+    if (req.body && req.body.discountCode !== undefined) {
+        if (typeof req.body.discountCode !== "string") {
+            return res.status(400).json({ error: "Invalid discount code." });
+        }
+
+        discountCode = req.body.discountCode.trim().toUpperCase();
+
+        if (discountCode.length > 50) {
+            return res.status(400).json({ error: "Invalid discount code." });
+        }
+    }
+
     if (!Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ error: "Your cart is empty." });
     }
@@ -279,7 +296,42 @@ app.post("/api/orders", async (req, res) => {
             });
         }
 
-        const totalPrice = (totalCents / 100).toFixed(2);
+
+        // Validate the discount code
+        let discountPercent = 0;
+
+        if (discountCode !== "") {
+            if (!req.isAuthenticated()) {
+                await client.query("ROLLBACK");
+                return res.status(401).json({
+                    error: "You must be signed in to use a discount."
+                });
+            }
+
+            const spinResult = await client.query(`
+                SELECT discountPercent AS discount
+                FROM DailySpin
+                WHERE discountCode = $1
+                AND googleUserId = $2
+                AND spinDate = (NOW() AT TIME ZONE 'America/Chicago')::date
+                AND redeemed = FALSE
+                FOR UPDATE
+            `, [discountCode, req.user.id]);
+
+            if (spinResult.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    error: "This discount code is invalid, expired, or already used."
+                });
+            }
+
+            discountPercent = Number(spinResult.rows[0].discount);
+        }
+
+        // Calculate the discounted total
+        const discountCents = Math.round(totalCents * discountPercent / 100);
+        const totalPrice = ((totalCents - discountCents) / 100).toFixed(2);
+
 
         // Create the order
         await client.query(`
@@ -341,9 +393,22 @@ app.post("/api/orders", async (req, res) => {
             orderItemId++;
         }
 
+        // Redeem the discount only after the order succeeds
+        if (discountCode !== "") {
+            await client.query(`
+                UPDATE DailySpin
+                SET redeemed = TRUE
+                WHERE discountCode = $1
+            `, [discountCode]);
+        }
+
         await client.query("COMMIT");
 
-        res.status(201).json({ orderId, totalPrice });
+        res.status(201).json({
+            orderId,
+            totalPrice,
+            discountPercent
+        });
 
     } catch (error) {
         if (client) {
@@ -361,6 +426,92 @@ app.post("/api/orders", async (req, res) => {
         if (client) {
             client.release();
         }
+    }
+});
+
+
+// Check if the customer has already spun today
+app.get("/api/spin/status", async (req, res) => {
+    if (!req.isAuthenticated()) {
+        return res.status(401).json({
+            error: "Sign in with Google to play."
+        });
+    }
+
+    try {
+        const result = await pool.query(`
+            SELECT discountPercent AS discount,
+                   discountCode AS code, redeemed
+            FROM DailySpin
+            WHERE googleUserId = $1
+              AND spinDate = (NOW() AT TIME ZONE 'America/Chicago')::date
+        `, [req.user.id]);
+
+        if (result.rows.length === 0) {
+            return res.json({ canSpin: true });
+        }
+
+        res.json({
+            canSpin: false,
+            discount: result.rows[0].discount,
+            code: result.rows[0].code,
+            redeemed: result.rows[0].redeemed
+        });
+
+    } catch (error) {
+        console.error("Spin status error:", error);
+        res.status(500).json({ error: "Could not check spin status." });
+    }
+});
+
+// Spin the wheel and generate a discount
+app.post("/api/spin", async (req, res) => {
+    if (!req.isAuthenticated()) {
+        return res.status(401).json({
+            error: "Sign in with Google to play."
+        });
+    }
+
+    try {
+        // Generate a random number from 0 to 99
+        const roll = crypto.randomInt(100);
+        let discount = 5;
+
+        if (roll >= 99) {
+            discount = 50;
+        } else if (roll >= 90) {
+            discount = 20;
+        } else if (roll >= 75) {
+            discount = 15;
+        } else if (roll >= 50) {
+            discount = 10;
+        }
+
+        // Generate a unique discount code
+        const code = "BOBA-" + crypto.randomBytes(6).toString("hex").toUpperCase();
+
+        // Save the spin to the database
+        const result = await pool.query(`
+            INSERT INTO DailySpin (googleUserId, spinDate, discountPercent, discountCode)
+            VALUES ($1, (NOW() AT TIME ZONE 'America/Chicago')::date, $2, $3)
+            ON CONFLICT (googleUserId, spinDate) DO NOTHING
+            RETURNING discountPercent AS discount, discountCode AS code
+        `, [req.user.id, discount, code]);
+
+        if (result.rows.length === 0) {
+            return res.status(409).json({
+                error: "You have already spun today."
+            });
+        }
+
+        res.json({
+            discount: result.rows[0].discount,
+            code: result.rows[0].code
+        });
+
+    } catch (error) {
+        console.error("Daily spin error:", error);
+        res.status(500).json({ error: "Could not spin the wheel." });
     }
 });
 

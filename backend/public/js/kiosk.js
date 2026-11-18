@@ -249,6 +249,7 @@ function displayCart() {
     document.getElementById("cart-total").textContent = total.toFixed(2);
     cartCount.textContent = count;
     document.getElementById("checkout-button").disabled = cart.length === 0;
+    updateDiscountTotal();
 }
 
 function showSection(section) {
@@ -308,7 +309,7 @@ document.getElementById("checkout-button").addEventListener("click", async funct
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ items })
+            body: JSON.stringify({ items, discountCode: appliedDiscountCode })
         });
 
         const contentType = response.headers.get("content-type") || "";
@@ -330,6 +331,14 @@ document.getElementById("checkout-button").addEventListener("click", async funct
         // Show confirmation and clear the cart
         document.getElementById("confirmation-order-number").textContent =
             `Your order number is #${result.orderId}.`;
+
+        document.getElementById("confirmation-total").textContent =
+            "Final Total: $" + Number(result.totalPrice).toFixed(2);
+
+        appliedDiscountCode = "";
+        appliedDiscountPercent = 0;
+        discountInput.value = "";
+        document.getElementById("discount-message").textContent = "";
 
         cart = [];
         saveCart();
@@ -482,6 +491,230 @@ document.addEventListener("keydown", function (event) {
     if (buttons[next]) {
         event.preventDefault();
         buttons[next].focus();
+    }
+});
+
+
+// Daily Boba Spin
+const spinDialog = document.getElementById("spin-dialog");
+const spinStatus = document.getElementById("spin-status");
+const spinGame = document.getElementById("spin-game");
+const spinLogin = document.getElementById("spin-login");
+const spinResult = document.getElementById("spin-result");
+const spinWheel = document.getElementById("spin-wheel");
+const spinGo = document.getElementById("spin-go");
+const spinCode = document.getElementById("spin-code");
+const discountInput = document.getElementById("discount-code");
+
+let appliedDiscountCode = "";
+let appliedDiscountPercent = 0;
+
+// Check whether the customer can spin today
+async function checkDailySpin() {
+    spinStatus.textContent = "Checking your daily spin...";
+    spinGame.hidden = true;
+    spinLogin.hidden = true;
+    spinResult.hidden = true;
+    spinGo.hidden = false;
+    spinGo.disabled = false;
+
+    try {
+        const response = await fetch("/api/spin/status");
+        const result = await response.json();
+
+        if (response.status === 401) {
+            spinStatus.textContent = "Sign in to play.";
+            spinLogin.hidden = false;
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not load your spin.");
+        }
+
+        if (result.canSpin) {
+            spinStatus.textContent = "One spin per day. Good luck!";
+            spinGame.hidden = false;
+        } else {
+            showSpinPrize(result.discount, result.code, result.redeemed);
+        }
+    } catch (error) {
+        spinStatus.textContent = error.message;
+    }
+}
+
+// Display the customer's discount
+function showSpinPrize(discount, code, redeemed) {
+    spinResult.hidden = false;
+
+    document.getElementById("spin-discount").textContent =
+        "You won " + discount + "% off!";
+
+    spinCode.value = code;
+    document.getElementById("spin-use").hidden = redeemed;
+
+    if (redeemed) {
+        spinStatus.textContent = "You've already used today's reward.";
+    } else {
+        spinStatus.textContent = "Your discount is ready to use!";
+    }
+}
+
+// Open the Daily Spin popup
+document.getElementById("daily-spin-button").addEventListener("click", function () {
+    spinDialog.showModal();
+    checkDailySpin();
+});
+
+document.getElementById("close-spin").addEventListener("click", function () {
+    spinDialog.close();
+});
+
+// Spin the wheel
+spinGo.addEventListener("click", async function () {
+    spinGo.disabled = true;
+    spinStatus.textContent = "Spinning...";
+
+    try {
+        const response = await fetch("/api/spin", { method: "POST" });
+        const result = await response.json();
+
+        if (response.status === 409) {
+            await checkDailySpin();
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not spin the wheel.");
+        }
+
+        // Find wheel segments that match the prize
+        const segments = [5, 10, 5, 15, 5, 20, 10, 50];
+        const matching = [];
+
+        for (let i = 0; i < segments.length; i++) {
+            if (segments[i] === Number(result.discount)) {
+                matching.push(i);
+            }
+        }
+
+        // Rotate six full turns, ending on the correct prize
+        const index = matching[Math.floor(Math.random() * matching.length)];
+        const angle = index * 45 + 22.5;
+        const rotation = 2160 - angle;
+
+        spinGo.hidden = true;
+
+        const reduceMotion = document.documentElement.classList.contains("reduce-motion") ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (reduceMotion) {
+            spinWheel.style.transform = "rotate(" + rotation + "deg)";
+            showSpinPrize(result.discount, result.code, false);
+        } else {
+            spinWheel.addEventListener("transitionend", function finish(event) {
+                if (event.propertyName !== "transform") {
+                    return;
+                }
+
+                spinWheel.removeEventListener("transitionend", finish);
+                showSpinPrize(result.discount, result.code, false);
+            });
+
+            spinWheel.style.transform = "rotate(" + rotation + "deg)";
+        }
+
+    } catch (error) {
+        spinStatus.textContent = error.message;
+        spinGo.disabled = false;
+    }
+});
+
+// Send the won code to the cart
+document.getElementById("spin-use").addEventListener("click", function () {
+    discountInput.value = spinCode.value;
+    spinDialog.close();
+    showSection(cartSection);
+    document.getElementById("apply-discount").click();
+});
+
+// Calculate estimated savings when a discount is applied
+function updateDiscountTotal() {
+    const preview = document.getElementById("discount-preview");
+    const discountedTotal = document.getElementById("discounted-total");
+
+    if (appliedDiscountPercent === 0 || cart.length === 0) {
+        preview.hidden = true;
+        discountedTotal.hidden = true;
+        return;
+    }
+
+    let subtotalCents = 0;
+
+    for (const drink of cart) {
+        subtotalCents += Math.round(Number(drink.price) * 100) * drink.quantity;
+    }
+
+    const savings = Math.round(subtotalCents * appliedDiscountPercent / 100);
+
+    document.getElementById("discount-percent").textContent = appliedDiscountPercent;
+    document.getElementById("discount-savings").textContent =
+        (savings / 100).toFixed(2);
+    document.getElementById("discounted-amount").textContent =
+        ((subtotalCents - savings) / 100).toFixed(2);
+
+    preview.hidden = false;
+    discountedTotal.hidden = false;
+}
+
+// Remove the applied discount if the code is edited
+discountInput.addEventListener("input", function () {
+    appliedDiscountCode = "";
+    appliedDiscountPercent = 0;
+    document.getElementById("discount-message").textContent = "";
+    updateDiscountTotal();
+});
+
+// Validate a code and display the estimated discount
+document.getElementById("apply-discount").addEventListener("click", async function () {
+    const message = document.getElementById("discount-message");
+    const code = discountInput.value.trim().toUpperCase();
+
+    appliedDiscountCode = "";
+    appliedDiscountPercent = 0;
+    updateDiscountTotal();
+
+    if (code === "") {
+        message.textContent = "Enter your discount code first.";
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/spin/status");
+        const result = await response.json();
+
+        if (response.status === 401) {
+            throw new Error("Sign in with Google to use your discount.");
+        }
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not validate discount.");
+        }
+
+        if (result.canSpin || result.redeemed || result.code !== code) {
+            message.textContent = "This code is invalid, expired, or already used.";
+            return;
+        }
+
+        appliedDiscountCode = code;
+        appliedDiscountPercent = Number(result.discount);
+        discountInput.value = code;
+
+        message.textContent = appliedDiscountPercent + "% discount applied!";
+        updateDiscountTotal();
+
+    } catch (error) {
+        message.textContent = error.message;
     }
 });
 

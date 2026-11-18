@@ -17,6 +17,9 @@
             <a href="/" class="button button-light">← Back to Portal</a>
 
             <div class="kiosk-actions">
+                <button type="button" id="daily-spin-button" class="button button-light">
+                    Daily Boba Spin
+                </button>
                 <div class="accessibility-wrapper">
                     <button type="button" id="accessibility-toggle"
                             class="button button-light"
@@ -151,7 +154,32 @@
         <section id="cart-section" hidden>
             <h2 id="cart-title" tabindex="-1">Your Cart</h2>
             <div id="cart-items"></div>
-            <h3>Total: $<span id="cart-total">0.00</span></h3>
+            <h3>Subtotal: $<span id="cart-total">0.00</span></h3>
+
+            <div class="discount-entry">
+                <label for="discount-code">Discount Code</label>
+
+                <div class="discount-controls">
+                    <input type="text" id="discount-code"
+                        placeholder="Enter your code"
+                        autocomplete="off">
+
+                    <button type="button" id="apply-discount" class="button button-light">
+                        Apply Code
+                    </button>
+                </div>
+
+                <p id="discount-message" role="status" aria-live="polite"></p>
+
+                <p id="discount-preview" hidden>
+                    Daily Spin savings (<span id="discount-percent">0</span>%):
+                    -$<span id="discount-savings">0.00</span>
+                </p>
+
+                <h3 id="discounted-total" hidden>
+                    Estimated Total: $<span id="discounted-amount">0.00</span>
+                </h3>
+            </div>
 
             <button type="button" id="checkout-button" class="button button-light">
                 Place Order
@@ -166,6 +194,7 @@
             <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
             <p>Thank you for your order.</p>
             <p id="confirmation-order-number"></p>
+            <p id="confirmation-total"></p>
 
             <button type="button" id="new-order-button" class="button button-light">
                 Start New Order
@@ -243,6 +272,71 @@
 
             <button type="button" id="quiz-restart" class="button button-light">
                 Retake Quiz
+            </button>
+        </div>
+    </dialog>
+
+    <!-- Daily Boba Spin -->
+    <dialog id="spin-dialog" class="spin-dialog" aria-labelledby="spin-title">
+        <button type="button" id="close-spin" aria-label="Close Daily Spin">
+            &times;
+        </button>
+
+        <h2 id="spin-title">Daily Boba Spin</h2>
+        <p id="spin-status" role="status" aria-live="polite"></p>
+
+        <!-- Shown when the customer is not signed in -->
+        <div id="spin-login" hidden>
+            <p>Sign in with Google to spin once per day and win a discount!</p>
+
+            <a href="/auth/google?next=/customer" class="button button-light">
+                Sign In with Google
+            </a>
+        </div>
+
+        <!-- The spinning wheel -->
+        <div id="spin-game" hidden>
+            <div class="wheel-container">
+                <div class="wheel-pointer" aria-hidden="true"></div>
+
+                <div id="spin-wheel" class="spin-wheel"
+                    role="img"
+                    aria-label="Prize wheel with discounts from 5 to 50 percent">
+
+                    <span class="wheel-label" style="--angle:22.5deg">5%</span>
+                    <span class="wheel-label" style="--angle:67.5deg">10%</span>
+                    <span class="wheel-label" style="--angle:112.5deg">5%</span>
+                    <span class="wheel-label" style="--angle:157.5deg">15%</span>
+                    <span class="wheel-label" style="--angle:202.5deg">5%</span>
+                    <span class="wheel-label" style="--angle:247.5deg">20%</span>
+                    <span class="wheel-label" style="--angle:292.5deg">10%</span>
+                    <span class="wheel-label" style="--angle:337.5deg">50%</span>
+
+                    <span class="wheel-center" aria-hidden="true">SPIN</span>
+                </div>
+            </div>
+
+            <button type="button" id="spin-go" class="button button-light">
+                Spin the Wheel!
+            </button>
+
+            <p class="spin-odds">
+                Prize odds: 5% off (50%), 10% off (25%),
+                15% off (15%), 20% off (9%), 50% off (1%).
+            </p>
+        </div>
+
+        <!-- The customer's reward -->
+        <div id="spin-result" hidden>
+            <h3 id="spin-discount"></h3>
+
+            <label for="spin-code">Your Discount Code</label>
+            <input type="text" id="spin-code" readonly>
+
+            <p>Valid today only (Central Time).</p>
+
+            <button type="button" id="spin-use" class="button button-light">
+                Use at Checkout
             </button>
         </div>
     </dialog>

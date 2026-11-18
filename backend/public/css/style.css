@@ -834,3 +834,204 @@ html.high-contrast .site-header .profile-trigger {
     filter: brightness(1.25);
     box-shadow: 0 3px 12px rgba(86, 59, 45, 0.3);
 }
+
+
+/* Daily Boba Spin */
+.spin-dialog {
+    width: min(450px, calc(100vw - 30px));
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 30px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    text-align: center;
+}
+
+.spin-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+#close-spin {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 32px;
+}
+
+#spin-title {
+    margin: 0 35px 15px;
+}
+
+.wheel-container {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    max-width: 100%;
+    margin: 25px auto;
+}
+
+.spin-wheel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 5px solid #563B2D;
+
+    background: conic-gradient(
+        #B97C65 0deg 45deg,
+        #F0D5A5 45deg 90deg,
+        #D4A688 90deg 135deg,
+        #B5C2A4 135deg 180deg,
+        #E7BE88 180deg 225deg,
+        #9C7368 225deg 270deg,
+        #E0AFA1 270deg 315deg,
+        #D8B25C 315deg 360deg
+    );
+
+    transition: transform 4s cubic-bezier(0.12, 0.75, 0.15, 1);
+}
+
+.wheel-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: #563B2D;
+    font-size: 16px;
+    font-weight: bold;
+    transform: translate(-50%, -50%)
+               rotate(var(--angle))
+               translateY(-105px)
+               rotate(calc(-1 * var(--angle)));
+}
+
+.wheel-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    background: #FFF7EB;
+    color: #563B2D;
+    border: 3px solid #563B2D;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.wheel-pointer {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    width: 0;
+    height: 0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 25px solid #563B2D;
+}
+
+#spin-go {
+    min-width: 180px;
+    font-weight: bold;
+}
+
+.spin-odds {
+    margin: 20px 0 0;
+    font-size: 0.8em;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+#spin-result {
+    padding: 15px 0;
+}
+
+#spin-discount {
+    font-size: 1.7em;
+    color: var(--ink);
+}
+
+#spin-code {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 10px 0;
+    padding: 12px;
+    background: var(--background);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    font-weight: bold;
+}
+
+#spin-use {
+    margin-top: 10px;
+}
+
+/* Discount code in cart */
+.discount-entry {
+    margin: 20px 0;
+    padding: 20px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.discount-entry label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.discount-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#discount-code {
+    flex: 1;
+    min-width: 150px;
+    padding: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+#discount-preview {
+    font-weight: bold;
+}
+
+#discounted-total {
+    margin-bottom: 0;
+}
+
+/* High contrast compatibility */
+html.high-contrast .spin-dialog {
+    border-color: white;
+}
+
+html.high-contrast .wheel-label {
+    color: white;
+    background: black;
+    padding: 2px;
+    border: 1px solid white;
+    border-radius: 4px;
+}
+
+html.high-contrast .wheel-pointer {
+    border-top-color: white;
+}
