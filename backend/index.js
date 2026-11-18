@@ -1,6 +1,9 @@
 const path = require("path");
 const express = require("express");
 const { Pool } = require("pg");
+const session = require("express-session");
+const passport = require("passport");
+const GoogleStrategy = require("passport-google-oauth20").Strategy;
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
@@ -9,6 +12,71 @@ const port = process.env.PORT || 3000;
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static('public'));
+app.use(express.json());
+
+
+// Configure login sessions
+app.set("trust proxy", 1);
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: "auto",
+        maxAge: 2 * 60 * 60 * 1000
+    }
+}));
+
+// Configure Google login
+passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: process.env.GOOGLE_CALLBACK_URL
+}, function (accessToken, refreshToken, profile, done) {
+    let firstName = profile.displayName || "Customer";
+    let email = "";
+    let photo = "";
+
+    if (profile.name && profile.name.givenName) {
+        firstName = profile.name.givenName;
+    }
+
+    if (profile.emails && profile.emails.length > 0) {
+        email = profile.emails[0].value;
+    }
+
+    if (profile.photos && profile.photos.length > 0) {
+        photo = profile.photos[0].value;
+    }
+
+    done(null, {
+        id: profile.id,
+        firstName: firstName,
+        email: email,
+        photo: photo
+    });
+}));
+
+passport.serializeUser(function (user, done) {
+    done(null, user);
+});
+
+passport.deserializeUser(function (user, done) {
+    done(null, user);
+});
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Make the logged-in user available to every EJS page
+app.use(function (req, res, next) {
+    res.locals.currentUser = req.user || null;
+    res.locals.currentPath = req.path;
+    next();
+});
 
 const vendorName = "Pearl Theory";
 const recentOrderLimit = 10;
@@ -73,23 +141,246 @@ app.get("/health", (req, res) => {
     res.status(200).send("OK");
 });
 
+
+// Start Google login
+app.get("/auth/google", (req, res, next) => {
+    const allowedPages = [
+        "/",
+        "/customer",
+        "/cashier",
+        "/kitchen",
+        "/manager"
+    ];
+
+    let destination = "/";
+
+    if (allowedPages.includes(req.query.next)) {
+        destination = req.query.next;
+    }
+
+    req.session.returnTo = destination;
+
+    passport.authenticate("google", {
+        scope: ["profile", "email"],
+        state: true
+    })(req, res, next);
+});
+
+// Return from Google login
+app.get("/auth/google/callback", (req, res, next) => {
+    res.locals.returnTo = req.session.returnTo || "/";
+    next();
+
+}, passport.authenticate("google", {
+    failureRedirect: "/"
+
+}), (req, res) => {
+    res.redirect(res.locals.returnTo);
+});
+
+// Sign out
+app.post("/logout", (req, res, next) => {
+    req.logout(function (error) {
+        if (error) {
+            return next(error);
+        }
+
+        req.session.destroy(function (error) {
+            if (error) {
+                return next(error);
+            }
+
+            res.clearCookie("connect.sid");
+            res.redirect("/");
+        });
+    });
+});
+
+// Require Google login for protected pages
+function requireLogin(req, res, next) {
+    if (req.isAuthenticated()) {
+        return next();
+    }
+
+    if (req.originalUrl.startsWith("/api/")) {
+        return res.status(401).json({
+            error: "Google login required."
+        });
+    }
+
+    res.redirect("/auth/google?next=" + encodeURIComponent(req.path));
+}
+
+// Protect employee API routes
+app.use([
+    "/api/manager",
+    "/api/cashier",
+    "/api/kitchen"
+], requireLogin);
+
+// Submit an order from the customer kiosk
+app.post("/api/orders", async (req, res) => {
+    const items = req.body && req.body.items;
+
+    if (!Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ error: "Your cart is empty." });
+    }
+
+    for (const item of items) {
+        if (!item || !Number.isInteger(item.id) || item.id <= 0 ||
+            !Number.isInteger(item.quantity) || item.quantity <= 0 ||
+            typeof item.choice !== "string" || item.choice.length > 255) {
+            return res.status(400).json({ error: "Invalid order information." });
+        }
+    }
+
+    let client;
+
+    try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        await client.query("LOCK TABLE Orders, OrderItem IN SHARE ROW EXCLUSIVE MODE");
+
+        const orderResult = await client.query(
+            "SELECT COALESCE(MAX(orderId), 0) + 1 AS id FROM Orders"
+        );
+
+        const itemResult = await client.query(
+            "SELECT COALESCE(MAX(orderItemId), 0) + 1 AS id FROM OrderItem"
+        );
+
+        const orderId = Number(orderResult.rows[0].id);
+        let orderItemId = Number(itemResult.rows[0].id);
+        let totalCents = 0;
+        const savedItems = [];
+
+        // Verify drinks and calculate the total
+        for (const item of items) {
+            const result = await client.query(
+                "SELECT price FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
+                [item.id]
+            );
+
+            if (result.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    error: "A drink in your cart is no longer available."
+                });
+            }
+
+            const price = result.rows[0].price;
+            totalCents += Math.round(Number(price) * 100) * item.quantity;
+
+            savedItems.push({
+                id: item.id,
+                quantity: item.quantity,
+                choice: item.choice,
+                price: price
+            });
+        }
+
+        const totalPrice = (totalCents / 100).toFixed(2);
+
+        // Create the order
+        await client.query(`
+            INSERT INTO Orders (orderId, timestamp, orderStatus, totalPrice, processedByEmployee)
+            VALUES ($1, NOW(), 'Completed', $2, NULL)
+        `, [orderId, totalPrice]);
+
+        // Save drinks and deduct ingredients
+        for (const item of savedItems) {
+
+            const recipe = await client.query(`
+                SELECT mi.ingredientId AS id,
+                       mi.amountRequired AS amount,
+                       i.ingredientName AS name
+                FROM MenuItemIngredient mi
+                JOIN Ingredient i ON mi.ingredientId = i.ingredientId
+                WHERE mi.itemId = $1
+            `, [item.id]);
+
+            if (recipe.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    error: "This drink does not have an ingredient recipe."
+                });
+            }
+
+            // Check and deduct ingredients
+            for (const ingredient of recipe.rows) {
+                const amount = (Number(ingredient.amount) * item.quantity).toFixed(2);
+
+                const result = await client.query(`
+                    UPDATE Ingredient
+                    SET quantityAvailable = quantityAvailable - $1
+                    WHERE ingredientId = $2
+                      AND quantityAvailable >= $1
+                `, [amount, ingredient.id]);
+
+                if (result.rowCount === 0) {
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({
+                        error: `Not enough inventory for ${ingredient.name}.`
+                    });
+                }
+            }
+
+            // Save the drink in the order
+            await client.query(`
+                INSERT INTO OrderItem (orderItemId, orderId, itemId, amountPurchased, price, modifications)
+                VALUES ($1, $2, $3, $4, $5, $6)
+            `, [
+                orderItemId,
+                orderId,
+                item.id,
+                item.quantity,
+                item.price,
+                item.choice
+            ]);
+
+            orderItemId++;
+        }
+
+        await client.query("COMMIT");
+
+        res.status(201).json({ orderId, totalPrice });
+
+    } catch (error) {
+        if (client) {
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error("Rollback error:", rollbackError);
+            }
+        }
+
+        console.error("Order submission error:", error);
+        res.status(500).json({ error: "Could not place your order." });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
+});
+
 // Portal Hub
 app.get("/", (req, res) => {
     res.render("portal", { vendorName });
 });
 
 // Cashier Screen - Placeholder
-app.get("/cashier", (req, res) => {
+app.get("/cashier", requireLogin, (req, res) => {
     res.render("cashier", { vendorName });
 });
 
 // Kitchen Display - Placeholder
-app.get("/kitchen", (req, res) => {
+app.get("/kitchen", requireLogin, (req, res) => {
     res.render("kitchen", { vendorName });
 });
 
 // Manager Dashboard
-app.get("/manager", async (req, res) => {
+app.get("/manager", requireLogin, async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();

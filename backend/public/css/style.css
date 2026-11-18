@@ -445,7 +445,7 @@ html.reduce-motion *::after {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(2, 1fr);
     gap: 20px;
-    height: 100vh;
+    height: calc(100vh - 64px);
     max-width: 1100px;
     margin: auto;
     padding: 20px;
@@ -557,3 +557,132 @@ html.reduce-motion *::after {
 
 .manager-section .search-label { display: block; margin: 0 0 12px; }
 .manager-table tr[hidden] { display: none; }
+
+
+/* Profile dropdown */
+.profile-menu {
+    position: relative;
+    color: var(--ink);
+    text-align: left;
+}
+
+.profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    box-sizing: border-box;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.profile-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.profile-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    font-weight: bold;
+    object-fit: cover;
+}
+
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    min-width: 210px;
+    padding: 15px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 5px 15px #0002;
+}
+
+.profile-dropdown p {
+    margin: 0 0 10px;
+    overflow-wrap: anywhere;
+}
+
+.profile-dropdown form {
+    margin: 0;
+}
+
+.profile-action {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    box-sizing: border-box;
+    background: var(--accent);
+    color: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* Shared page header */
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 64px;
+    padding: 0 24px;
+    box-sizing: border-box;
+    background: var(--accent);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 30;
+}
+
+.site-title {
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.profile-arrow {
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    margin: -4px 2px 0 4px;
+}
+
+.profile-menu[open] .profile-arrow {
+    transform: rotate(225deg);
+    margin-top: 4px;
+}
+
+.site-header {
+    background: #D8C8B8;
+    border-bottom: 1px solid #BDAA97;
+}
+
+.site-title {
+    color: #563B2D;
+}
+
+.site-header .profile-trigger {
+    background: #FFFFFF;
+    color: #563B2D;
+    border: 1px solid #BDAA97;
+}

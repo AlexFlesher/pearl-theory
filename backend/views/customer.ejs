@@ -9,6 +9,7 @@
     <script src="/js/kiosk.js" defer></script>
 </head>
 <body>
+    <%- include("header") %>
     <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
 
     <main class="kiosk-shell">
@@ -148,6 +149,7 @@
             <button type="button" id="checkout-button" class="button button-light">
                 Place Order
             </button>
+            <p id="order-error" role="alert"></p>
             <button type="button" id="back-button" class="button">
                 Continue Shopping
             </button>
@@ -156,6 +158,7 @@
         <section id="confirmation-section" hidden>
             <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
             <p>Thank you for your order.</p>
+            <p id="confirmation-order-number"></p>
 
             <button type="button" id="new-order-button" class="button button-light">
                 Start New Order

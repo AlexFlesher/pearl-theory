@@ -278,14 +278,72 @@ document.getElementById("back-button").addEventListener("click", function () {
     showSection(menuSection);
 });
 
-document.getElementById("checkout-button").addEventListener("click", function () {
+document.getElementById("checkout-button").addEventListener("click", async function () {
     if (cart.length === 0) {
         return;
     }
 
-    cart = [];
-    saveCart();
-    showSection(confirmationSection);
+    const checkoutButton = document.getElementById("checkout-button");
+    const orderError = document.getElementById("order-error");
+
+    checkoutButton.disabled = true;
+    checkoutButton.textContent = "Placing Order...";
+    orderError.textContent = "";
+
+    // Prepare the cart for submission
+    const items = [];
+
+    for (const drink of cart) {
+        items.push({
+            id: Number(drink.id),
+            quantity: drink.quantity,
+            choice: drink.choice || ""
+        });
+    }
+
+    try {
+        // Send the order to the backend
+        const response = await fetch("/api/orders", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ items })
+        });
+
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+            const message = await response.text();
+
+            console.error("Server response:", response.status, message);
+
+            throw new Error("Order failed. Server returned status " + response.status);
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not place your order.");
+        }
+
+        // Show confirmation and clear the cart
+        document.getElementById("confirmation-order-number").textContent =
+            `Your order number is #${result.orderId}.`;
+
+        cart = [];
+        saveCart();
+        showSection(confirmationSection);
+
+        cartStatus.textContent = `Order #${result.orderId} placed successfully.`;
+
+    } catch (error) {
+        orderError.textContent = error.message;
+
+    } finally {
+        checkoutButton.textContent = "Place Order";
+        checkoutButton.disabled = cart.length === 0;
+    }
 });
 
 document.getElementById("new-order-button").addEventListener("click", function () {
