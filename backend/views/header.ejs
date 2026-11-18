@@ -1,5 +1,14 @@
 <header class="site-header">
-    <a href="/" class="site-title">Pearl Theory</a>
-
+    <% if (currentPath === "/customer") { %>
+        <span class="site-title">Customer Kiosk</span>
+    <% } else if (currentPath === "/manager") { %>
+        <span class="site-title">Manager Dashboard</span>
+    <% } else if (currentPath === "/cashier") { %>
+        <span class="site-title">Cashier Screen</span>
+    <% } else if (currentPath === "/kitchen") { %>
+        <span class="site-title">Kitchen Display</span>
+    <% } else { %>
+        <span class="site-title">Portal Hub</span>
+    <% } %>
     <%- include("profile") %>
 </header>

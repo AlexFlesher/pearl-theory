@@ -1,4 +1,3 @@
-
 const weatherButton = document.getElementById("weather-button");
 const recommendation = document.getElementById("recommendation");
 
