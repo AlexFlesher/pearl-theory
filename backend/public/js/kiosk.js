@@ -487,3 +487,203 @@ document.addEventListener("keydown", function (event) {
 
 applySettings();
 displayCart();
+
+
+// Find Your Perfect Boba quiz
+const quizDialog = document.getElementById("quiz-dialog");
+
+const quizQuestions = [
+    {
+        title: "What kind of drink sounds best?",
+        options: ["Creamy milk tea", "Refreshing fruit tea", "Icy blended drink"],
+        words: [
+            ["milk tea", "milk", "taro", "brown sugar"],
+            ["fruit", "mango", "lychee", "peach", "passion", "strawberry"],
+            ["blended", "smoothie", "slush"]
+        ]
+    },
+    {
+        title: "What flavors do you enjoy?",
+        options: ["Tropical and fruity", "Rich and sweet", "Classic tea flavors"],
+        words: [
+            ["mango", "lychee", "peach", "pineapple", "passion", "strawberry"],
+            ["brown sugar", "honey", "taro", "chocolate", "hokkaido", "caramel"],
+            ["classic", "green tea", "black tea", "oolong", "jasmine"]
+        ]
+    },
+    {
+        title: "What are you in the mood for?",
+        options: ["Light and refreshing", "Creamy and indulgent", "Bold and flavorful"],
+        words: [
+            ["fruit", "green tea", "lemon", "peach", "lychee", "mango"],
+            ["milk", "taro", "brown sugar", "blended"],
+            ["coffee", "matcha", "oolong", "black tea", "brown sugar"]
+        ]
+    }
+];
+
+let quizStep = 0;
+let quizAnswers = [];
+
+function showQuizQuestion() {
+    const question = quizQuestions[quizStep];
+    const options = document.getElementById("quiz-options");
+    const next = document.getElementById("quiz-next");
+
+    document.getElementById("quiz-progress").textContent =
+        `Question ${quizStep + 1} of 3`;
+    document.getElementById("quiz-question").textContent = question.title;
+    document.getElementById("quiz-back").hidden = quizStep === 0;
+
+    next.disabled = quizAnswers[quizStep] === undefined;
+    next.textContent = "Next";
+
+    if (quizStep === 2) {
+        next.textContent = "See Results";
+    }
+
+    options.replaceChildren();
+
+    for (let i = 0; i < question.options.length; i++) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "quiz-choice";
+        button.textContent = question.options[i];
+        button.setAttribute("aria-pressed", String(quizAnswers[quizStep] === i));
+
+        button.addEventListener("click", function () {
+            quizAnswers[quizStep] = i;
+            next.disabled = false;
+
+            for (const other of options.children) {
+                other.setAttribute("aria-pressed", String(other === button));
+            }
+        });
+
+        options.appendChild(button);
+    }
+}
+
+function showQuizResults() {
+    document.getElementById("quiz-questions").hidden = true;
+    document.getElementById("quiz-results").hidden = false;
+
+    const results = document.getElementById("quiz-matches");
+    results.replaceChildren();
+
+    const matches = [];
+
+    // Score each available drink
+    for (const card of drinkCards) {
+        const description = (card.dataset.category + " " + card.dataset.name).toLowerCase();
+        let score = 0;
+        const reasons = [];
+
+        for (let i = 0; i < 3; i++) {
+            const question = quizQuestions[i];
+
+            for (const word of question.words[quizAnswers[i]]) {
+                if (description.includes(word)) {
+                    score += 3 - i;
+                    reasons.push(question.options[quizAnswers[i]]);
+                    break;
+                }
+            }
+        }
+
+        matches.push({ card, score, reasons });
+    }
+
+    // Highest scoring drinks appear first
+    matches.sort(function (a, b) {
+        return b.score - a.score;
+    });
+
+    if (matches.length === 0) {
+        results.textContent = "No drinks are available right now.";
+    }
+
+    // Display the top three recommendations
+    for (const match of matches.slice(0, 3)) {
+        const drinkButton = match.card.querySelector(".add-to-cart");
+        const entry = document.createElement("div");
+        entry.className = "quiz-match";
+
+        const name = document.createElement("h4");
+        name.textContent = `${drinkButton.dataset.name} - $${Number(drinkButton.dataset.price).toFixed(2)}`;
+
+        const explanation = document.createElement("p");
+        explanation.textContent = match.reasons.join(" · ");
+
+        if (match.reasons.length === 0) {
+            explanation.textContent = "Another drink to explore.";
+        }
+
+        const view = document.createElement("button");
+        view.type = "button";
+        view.className = "button button-light";
+        view.textContent = "View Drink";
+
+        view.addEventListener("click", function () {
+            quizDialog.close();
+
+            // Show all drinks so the recommendation is visible
+            selectedCategory = "All";
+            searchInput.value = "";
+
+            for (const button of filterButtons) {
+                button.setAttribute("aria-pressed", String(button.dataset.category === "All"));
+            }
+
+            filterMenu();
+            showSection(menuSection);
+
+            match.card.scrollIntoView({ block: "center" });
+            drinkButton.focus({ preventScroll: true });
+        });
+
+        entry.append(name, explanation, view);
+        results.appendChild(entry);
+    }
+}
+
+function startQuiz() {
+    quizStep = 0;
+    quizAnswers = [];
+
+    document.getElementById("quiz-questions").hidden = false;
+    document.getElementById("quiz-results").hidden = true;
+
+    showQuizQuestion();
+}
+
+document.getElementById("quiz-button").addEventListener("click", function () {
+    startQuiz();
+    quizDialog.showModal();
+});
+
+document.getElementById("close-quiz").addEventListener("click", function () {
+    quizDialog.close();
+});
+
+document.getElementById("quiz-back").addEventListener("click", function () {
+    if (quizStep > 0) {
+        quizStep--;
+        showQuizQuestion();
+    }
+});
+
+document.getElementById("quiz-next").addEventListener("click", function () {
+    if (quizAnswers[quizStep] === undefined) {
+        return;
+    }
+
+    if (quizStep < 2) {
+        quizStep++;
+        showQuizQuestion();
+    } else {
+        showQuizResults();
+    }
+});
+
+document.getElementById("quiz-restart").addEventListener("click", startQuiz);

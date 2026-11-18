@@ -197,7 +197,7 @@ button { cursor: pointer; }
     font-size: var(--font-size);
     font-weight: bold;
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity 0.5s;
 }
 
 .drink-art:hover .customize-button,
@@ -685,4 +685,152 @@ html.reduce-motion *::after {
     background: #FFFFFF;
     color: #563B2D;
     border: 1px solid #BDAA97;
+}
+
+/* Drink suggestion quiz */
+.suggestion-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.quiz-dialog {
+    width: min(550px, calc(100vw - 30px));
+    max-height: 85vh;
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 30px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.quiz-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+#close-quiz {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 32px;
+}
+
+#quiz-title {
+    margin: 0 40px 20px 0;
+}
+
+.quiz-fieldset {
+    border: none;
+    padding: 0;
+    margin: 20px 0;
+    min-width: 0;
+}
+
+.quiz-fieldset legend {
+    font-size: 1.2em;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+#quiz-options {
+    display: grid;
+    gap: 10px;
+}
+
+.quiz-choice {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px;
+    background: var(--background);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: left;
+}
+
+.quiz-choice[aria-pressed="true"] {
+    background: var(--accent);
+    color: white;
+}
+
+.quiz-navigation {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.quiz-navigation button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.quiz-match {
+    padding: 15px;
+    margin: 12px 0;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.quiz-match h4 {
+    margin: 0 0 8px;
+}
+
+.quiz-match p {
+    margin: 0 0 12px;
+    color: var(--muted);
+}
+
+#quiz-restart {
+    margin-top: 15px;
+}
+
+html.high-contrast .quiz-choice[aria-pressed="true"] {
+    background: #ffe000;
+    color: black;
+}
+
+/* Highlight drink quiz button */
+#quiz-button {
+    border: 2px solid #C49A4A;
+    font-weight: bold;
+}
+
+/* High contrast header and navigation */
+html.high-contrast .site-header {
+    background: black;
+    border-bottom: 1px solid white;
+}
+
+html.high-contrast .site-title,
+html.high-contrast .kiosk-header a.button {
+    color: white;
+}
+
+html.high-contrast .site-header .profile-trigger {
+    background: black;
+    color: white;
+    border: 1px solid white;
+}
+
+/* Customer kiosk button hover effects */
+.customer-page button:not(:disabled),
+.customer-page a.button,
+.customer-page .profile-trigger {
+    transition: opacity 0.2s ease-in,
+                filter 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.customer-page button:not(:disabled):hover,
+.customer-page a.button:hover,
+.customer-page .profile-trigger:hover {
+    filter: brightness(1.25);
+    box-shadow: 0 3px 12px rgba(86, 59, 45, 0.3);
 }
