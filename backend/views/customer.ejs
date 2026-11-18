@@ -8,7 +8,7 @@
     <script src="/js/weather.js" defer></script>
     <script src="/js/kiosk.js" defer></script>
 </head>
-<body>
+<body class="customer-page">
     <%- include("header") %>
     <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
 
@@ -73,11 +73,18 @@
         <section class="weather-panel" aria-labelledby="weather-title">
             <div>
                 <h2 id="weather-title">Need a suggestion?</h2>
-                <p id="recommendation" role="status" aria-live="polite">See which kind of tea fits your weather.</p>
+                <p id="recommendation" role="status" aria-live="polite">Find your perfect drink with our quiz, or get a recommendation based on the weather!</p>
             </div>
-            <button type="button" id="weather-button" class="button button-light">
-                Use My Location
-            </button>
+
+            <div class="suggestion-buttons">
+                <button type="button" id="quiz-button" class="button button-light">
+                    Take Drink Quiz
+                </button>
+
+                <button type="button" id="weather-button" class="button button-light">
+                    Use My Location
+                </button>
+            </div>
         </section>
 
         <section class="menu-section" aria-labelledby="menu-title">
@@ -207,6 +214,37 @@
                 <span class="cart-price" id="customize-price">$0.00</span>
             </button>
         </form>
+    </dialog>
+
+    <dialog id="quiz-dialog" class="quiz-dialog" aria-labelledby="quiz-title">
+        <button type="button" id="close-quiz" aria-label="Close quiz">&times;</button>
+
+        <h2 id="quiz-title">Find Your Perfect Boba</h2>
+
+        <div id="quiz-questions">
+            <p id="quiz-progress"></p>
+
+            <fieldset class="quiz-fieldset">
+                <legend id="quiz-question"></legend>
+                <div id="quiz-options"></div>
+            </fieldset>
+
+            <div class="quiz-navigation">
+                <button type="button" id="quiz-back" class="button">Back</button>
+                <button type="button" id="quiz-next" class="button button-light">Next</button>
+            </div>
+        </div>
+
+        <div id="quiz-results" hidden>
+            <h3>Your Boba Matches!</h3>
+            <p>Based on your answers, we recommend:</p>
+
+            <div id="quiz-matches"></div>
+
+            <button type="button" id="quiz-restart" class="button button-light">
+                Retake Quiz
+            </button>
+        </div>
     </dialog>
 </body>
 </html>
