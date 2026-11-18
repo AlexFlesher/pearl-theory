@@ -1,40 +1,43 @@
+
 # Pearl Theory — Troupe 06
 
 A web-based point-of-sale (POS) system for a fictional bubble tea shop, developed for CSCE 331 at Texas A&M University.
 
 ## Overview
 
-Pearl Theory is a web application designed to manage customer ordering and daily operations for a bubble tea shop. It provides separate interfaces for customers, cashiers, managers, and kitchen staff, with a focus on usability, accessibility, and efficient order management.
+Pearl Theory provides interfaces for customers, cashiers, managers, and kitchen staff to support ordering, inventory management, and daily restaurant operations.
 
-The application is built using Node.js, Express, EJS, and PostgreSQL, with additional Open-Meteo API integrations to enhance the user experience.
+Built using Node.js, Express, EJS, and PostgreSQL, with Google OAuth authentication and external API integrations.
 
-For detailed development progress and changes, refer to the repository's GitHub Releases.
+## Running Locally
 
-## Run Locally
+1. Navigate to the backend directory and install dependencies:
 
-Navigate to the backend directory and install dependencies:
+   ```bash
+   cd backend
+   npm install
+   ```
 
-```bash
-cd backend
-npm ci
-```
+2. Create a `.env` file using `.env.example` as a reference and fill in the required credentials.
 
-Create a `.env` file in `backend/` using `.env.example` and enter the PostgreSQL credentials.
+3. For Google OAuth, obtain the Client ID and Client Secret from the project maintainer. Ensure your Google account is registered as a test user if required.
 
-Start the server:
+4. Generate a session secret and add it to `.env`:
 
-```bash
-npm start
-```
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
-Open `http://localhost:3000` to access the application.
+5. Start the server:
 
-## Project Structure
+   ```bash
+   npm start
+   ```
 
-| Directory | Contents |
-|---|---|
-| `backend/views/` | EJS templates for the interfaces |
-| `backend/public/` | CSS and client-side JavaScript |
-| `backend/index.js` | Express server, routes, and database connection |
-| `database/` | Database resources |
-| `tests/` | Project test cases |
+6. Open `http://localhost:3000` in your browser.
+
+## Authentication
+
+Pearl Theory uses Google OAuth for authentication. The Portal Hub and Customer Kiosk are accessible to guests, while the Manager, Cashier, and Kitchen interfaces require Google sign-in.
+
+Users can sign in or out using the profile dropdown in the top-right corner.
