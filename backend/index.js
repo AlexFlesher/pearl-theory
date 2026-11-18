@@ -9,6 +9,7 @@ const port = process.env.PORT || 3000;
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static('public'));
+app.use(express.json());
 
 const vendorName = "Pearl Theory";
 const recentOrderLimit = 10;
@@ -71,6 +72,152 @@ async function getRecentOrders() {
 // Allow Render to verify site health before deploying
 app.get("/health", (req, res) => {
     res.status(200).send("OK");
+});
+
+// Submit an order from the customer kiosk
+app.post("/api/orders", async (req, res) => {
+    const items = req.body && req.body.items;
+
+    if (!Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ error: "Your cart is empty." });
+    }
+
+    for (const item of items) {
+        if (!item || !Number.isInteger(item.id) || item.id <= 0 ||
+            !Number.isInteger(item.quantity) || item.quantity <= 0 ||
+            typeof item.choice !== "string" || item.choice.length > 255) {
+            return res.status(400).json({ error: "Invalid order information." });
+        }
+    }
+
+    let client;
+
+    try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        await client.query("LOCK TABLE Orders, OrderItem IN SHARE ROW EXCLUSIVE MODE");
+
+        const orderResult = await client.query(
+            "SELECT COALESCE(MAX(orderId), 0) + 1 AS id FROM Orders"
+        );
+
+        const itemResult = await client.query(
+            "SELECT COALESCE(MAX(orderItemId), 0) + 1 AS id FROM OrderItem"
+        );
+
+        const orderId = Number(orderResult.rows[0].id);
+        let orderItemId = Number(itemResult.rows[0].id);
+        let totalCents = 0;
+        const savedItems = [];
+
+        // Verify drinks and calculate the total
+        for (const item of items) {
+            const result = await client.query(
+                "SELECT price FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
+                [item.id]
+            );
+
+            if (result.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    error: "A drink in your cart is no longer available."
+                });
+            }
+
+            const price = result.rows[0].price;
+            totalCents += Math.round(Number(price) * 100) * item.quantity;
+
+            savedItems.push({
+                id: item.id,
+                quantity: item.quantity,
+                choice: item.choice,
+                price: price
+            });
+        }
+
+        const totalPrice = (totalCents / 100).toFixed(2);
+
+        // Create the order
+        await client.query(`
+            INSERT INTO Orders (orderId, timestamp, orderStatus, totalPrice, processedByEmployee)
+            VALUES ($1, NOW(), 'Completed', $2, NULL)
+        `, [orderId, totalPrice]);
+
+        // Save drinks and deduct ingredients
+        for (const item of savedItems) {
+
+            const recipe = await client.query(`
+                SELECT mi.ingredientId AS id,
+                       mi.amountRequired AS amount,
+                       i.ingredientName AS name
+                FROM MenuItemIngredient mi
+                JOIN Ingredient i ON mi.ingredientId = i.ingredientId
+                WHERE mi.itemId = $1
+            `, [item.id]);
+
+            if (recipe.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    error: "This drink does not have an ingredient recipe."
+                });
+            }
+
+            // Check and deduct ingredients
+            for (const ingredient of recipe.rows) {
+                const amount = (Number(ingredient.amount) * item.quantity).toFixed(2);
+
+                const result = await client.query(`
+                    UPDATE Ingredient
+                    SET quantityAvailable = quantityAvailable - $1
+                    WHERE ingredientId = $2
+                      AND quantityAvailable >= $1
+                `, [amount, ingredient.id]);
+
+                if (result.rowCount === 0) {
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({
+                        error: `Not enough inventory for ${ingredient.name}.`
+                    });
+                }
+            }
+
+            // Save the drink in the order
+            await client.query(`
+                INSERT INTO OrderItem (orderItemId, orderId, itemId, amountPurchased, price, modifications)
+                VALUES ($1, $2, $3, $4, $5, $6)
+            `, [
+                orderItemId,
+                orderId,
+                item.id,
+                item.quantity,
+                item.price,
+                item.choice
+            ]);
+
+            orderItemId++;
+        }
+
+        await client.query("COMMIT");
+
+        res.status(201).json({ orderId, totalPrice });
+
+    } catch (error) {
+        if (client) {
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error("Rollback error:", rollbackError);
+            }
+        }
+
+        console.error("Order submission error:", error);
+        res.status(500).json({ error: "Could not place your order." });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
 });
 
 // Portal Hub
