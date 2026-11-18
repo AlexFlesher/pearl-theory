@@ -442,7 +442,7 @@ async function getRecentOrders() {
     return result.rows;
 }
 
-app.get("/manager", async (req, res) => {
+app.get("/manager", requireLogin, async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();
