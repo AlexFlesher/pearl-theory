@@ -1,6 +1,9 @@
 const path = require("path");
 const express = require("express");
 const { Pool } = require("pg");
+const session = require("express-session");
+const passport = require("passport");
+const GoogleStrategy = require("passport-google-oauth20").Strategy;
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
@@ -10,6 +13,70 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static('public'));
 app.use(express.json());
+
+
+// Configure login sessions
+app.set("trust proxy", 1);
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: "auto",
+        maxAge: 2 * 60 * 60 * 1000
+    }
+}));
+
+// Configure Google login
+passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: process.env.GOOGLE_CALLBACK_URL
+}, function (accessToken, refreshToken, profile, done) {
+    let firstName = profile.displayName || "Customer";
+    let email = "";
+    let photo = "";
+
+    if (profile.name && profile.name.givenName) {
+        firstName = profile.name.givenName;
+    }
+
+    if (profile.emails && profile.emails.length > 0) {
+        email = profile.emails[0].value;
+    }
+
+    if (profile.photos && profile.photos.length > 0) {
+        photo = profile.photos[0].value;
+    }
+
+    done(null, {
+        id: profile.id,
+        firstName: firstName,
+        email: email,
+        photo: photo
+    });
+}));
+
+passport.serializeUser(function (user, done) {
+    done(null, user);
+});
+
+passport.deserializeUser(function (user, done) {
+    done(null, user);
+});
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Make the logged-in user available to every EJS page
+app.use(function (req, res, next) {
+    res.locals.currentUser = req.user || null;
+    res.locals.currentPath = req.path;
+    next();
+});
 
 const vendorName = "Pearl Theory";
 const recentOrderLimit = 10;
@@ -73,6 +140,83 @@ async function getRecentOrders() {
 app.get("/health", (req, res) => {
     res.status(200).send("OK");
 });
+
+
+// Start Google login
+app.get("/auth/google", (req, res, next) => {
+    const allowedPages = [
+        "/",
+        "/customer",
+        "/cashier",
+        "/kitchen",
+        "/manager"
+    ];
+
+    let destination = "/";
+
+    if (allowedPages.includes(req.query.next)) {
+        destination = req.query.next;
+    }
+
+    req.session.returnTo = destination;
+
+    passport.authenticate("google", {
+        scope: ["profile", "email"],
+        state: true
+    })(req, res, next);
+});
+
+// Return from Google login
+app.get("/auth/google/callback", (req, res, next) => {
+    res.locals.returnTo = req.session.returnTo || "/";
+    next();
+
+}, passport.authenticate("google", {
+    failureRedirect: "/"
+
+}), (req, res) => {
+    res.redirect(res.locals.returnTo);
+});
+
+// Sign out
+app.post("/logout", (req, res, next) => {
+    req.logout(function (error) {
+        if (error) {
+            return next(error);
+        }
+
+        req.session.destroy(function (error) {
+            if (error) {
+                return next(error);
+            }
+
+            res.clearCookie("connect.sid");
+            res.redirect("/");
+        });
+    });
+});
+
+// Require Google login for protected pages
+function requireLogin(req, res, next) {
+    if (req.isAuthenticated()) {
+        return next();
+    }
+
+    if (req.originalUrl.startsWith("/api/")) {
+        return res.status(401).json({
+            error: "Google login required."
+        });
+    }
+
+    res.redirect("/auth/google?next=" + encodeURIComponent(req.path));
+}
+
+// Protect employee API routes
+app.use([
+    "/api/manager",
+    "/api/cashier",
+    "/api/kitchen"
+], requireLogin);
 
 // Submit an order from the customer kiosk
 app.post("/api/orders", async (req, res) => {
@@ -226,17 +370,17 @@ app.get("/", (req, res) => {
 });
 
 // Cashier Screen - Placeholder
-app.get("/cashier", (req, res) => {
+app.get("/cashier", requireLogin, (req, res) => {
     res.render("cashier", { vendorName });
 });
 
 // Kitchen Display - Placeholder
-app.get("/kitchen", (req, res) => {
+app.get("/kitchen", requireLogin, (req, res) => {
     res.render("kitchen", { vendorName });
 });
 
 // Manager Dashboard
-app.get("/manager", async (req, res) => {
+app.get("/manager", requireLogin, async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();

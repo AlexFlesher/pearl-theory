@@ -1,0 +1,41 @@
+
+<details class="profile-menu">
+    <summary class="profile-trigger">
+        <% if (currentUser) { %>
+            <% if (currentUser.photo) { %>
+                <img class="profile-avatar" src="<%= currentUser.photo %>" alt="">
+            <% } else { %>
+                <span class="profile-avatar">
+                    <%= currentUser.firstName.charAt(0).toUpperCase() %>
+                </span>
+            <% } %>
+
+            <span><%= currentUser.firstName %></span>
+        <% } else { %>
+            <span class="profile-avatar">G</span>
+            <span>Guest</span>
+        <% } %>
+
+        <span class="profile-arrow" aria-hidden="true"></span>
+    </summary>
+
+    <div class="profile-dropdown">
+        <% if (currentUser) { %>
+            <p>Signed in with Google</p>
+            <p><%= currentUser.email %></p>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="profile-action">
+                    Sign Out
+                </button>
+            </form>
+        <% } else { %>
+            <p>Browsing as a guest</p>
+
+            <a class="profile-action"
+               href="/auth/google?next=<%= currentPath %>">
+                Sign In with Google
+            </a>
+        <% } %>
+    </div>
+</details>
