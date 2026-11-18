@@ -685,6 +685,27 @@ document.getElementById("spin-use").addEventListener("click", function () {
     document.getElementById("apply-discount").click();
 });
 
+document.getElementById("copy-spin-code").addEventListener("click", async function () {
+    const code = spinCode.value;
+
+    try {
+        await navigator.clipboard.writeText(code);
+
+        spinCode.value = "Discount code copied!";
+
+        setTimeout(function () {
+            spinCode.value = code;
+        }, 2000);
+
+    } catch (error) {
+        spinCode.value = "Could not copy code.";
+
+        setTimeout(function () {
+            spinCode.value = code;
+        }, 2000);
+    }
+});
+
 /* Accessibility settings */
 const panel = document.getElementById("accessibility-panel");
 const accessibilityButton = document.getElementById("accessibility-toggle");
