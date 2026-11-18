@@ -903,6 +903,36 @@ button {
     border-radius: 8px;
 }
 
+.spin-code-row {
+    position: relative;
+}
+
+.spin-code-row #spin-code {
+    padding: 12px 48px;
+    text-align: center;
+}
+
+#copy-spin-code {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    color: var(--ink);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#copy-spin-code:hover {
+    background: var(--art);
+}
+
 #spin-use {
     margin-top: 10px;
 }
