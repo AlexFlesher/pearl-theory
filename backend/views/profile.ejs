@@ -1,4 +1,3 @@
-
 <details class="profile-menu">
     <summary class="profile-trigger">
         <% if (currentUser) { %>
@@ -9,13 +8,13 @@
                     <%= currentUser.firstName.charAt(0).toUpperCase() %>
                 </span>
             <% } %>
-
             <span><%= currentUser.firstName %></span>
+
         <% } else { %>
             <span class="profile-avatar">G</span>
             <span>Guest</span>
         <% } %>
-
+        
         <span class="profile-arrow" aria-hidden="true"></span>
     </summary>
 

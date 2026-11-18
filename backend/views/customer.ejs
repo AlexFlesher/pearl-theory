@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,25 +14,19 @@
     <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
 
     <main class="kiosk-shell">
+        <!-- Kiosk navigation -->
         <header class="kiosk-header">
             <a href="/" class="button button-light">← Back to Portal</a>
 
             <div class="kiosk-actions">
-                <button type="button" id="daily-spin-button" class="button button-light">
-                    Daily Boba Spin
-                </button>
+                <button type="button" id="daily-spin-button" class="button button-light">Daily Spin</button>
+
                 <div class="accessibility-wrapper">
-                    <button type="button" id="accessibility-toggle"
-                            class="button button-light"
-                            aria-expanded="false"
-                            aria-controls="accessibility-panel">
-                        Accessibility
-                    </button>
+                    <button type="button" id="accessibility-toggle" class="button button-light"
+                            aria-expanded="false" aria-controls="accessibility-panel">Accessibility</button>
 
-                    <div id="accessibility-panel" class="accessibility-panel"
-                         aria-label="Accessibility Settings" hidden>
+                    <div id="accessibility-panel" class="accessibility-panel" aria-label="Accessibility Settings" hidden>
                         <h2>Accessibility Settings</h2>
-
                         <p>Text Size</p>
                         <div class="size-buttons" role="group" aria-label="Text Size">
                             <button type="button" class="size-button" data-size="normal" aria-pressed="true">Normal</button>
@@ -39,15 +34,8 @@
                             <button type="button" class="size-button" data-size="extra-large" aria-pressed="false">A+</button>
                         </div>
 
-                        <label>
-                            High Contrast
-                            <input type="checkbox" id="contrast-toggle">
-                        </label>
-
-                        <label>
-                            Reduce Motion
-                            <input type="checkbox" id="motion-toggle">
-                        </label>
+                        <label>High Contrast <input type="checkbox" id="contrast-toggle"></label>
+                        <label>Reduce Motion <input type="checkbox" id="motion-toggle"></label>
 
                         <div class="panel-actions">
                             <button type="button" id="reset-accessibility" class="button button-light">Reset</button>
@@ -64,6 +52,7 @@
 
         <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
 
+        <!-- Welcome and suggestions -->
         <section class="hero" aria-labelledby="welcome-title">
             <div>
                 <p class="eyebrow">Freshly brewed. Made for you.</p>
@@ -76,20 +65,17 @@
         <section class="weather-panel" aria-labelledby="weather-title">
             <div>
                 <h2 id="weather-title">Need a suggestion?</h2>
-                <p id="recommendation" role="status" aria-live="polite">Find your perfect drink with our quiz, or get a recommendation based on the weather!</p>
+                <p id="recommendation" role="status" aria-live="polite">
+                    Find your perfect tea with our quiz or weather-based suggestions!
+                </p>
             </div>
-
             <div class="suggestion-buttons">
-                <button type="button" id="quiz-button" class="button button-light">
-                    Take Drink Quiz
-                </button>
-
-                <button type="button" id="weather-button" class="button button-light">
-                    Use My Location
-                </button>
+                <button type="button" id="quiz-button" class="button button-light">Take Drink Quiz</button>
+                <button type="button" id="weather-button" class="button button-light">Use My Location</button>
             </div>
         </section>
 
+        <!-- Drink menu -->
         <section class="menu-section" aria-labelledby="menu-title">
             <div class="section-heading">
                 <h2 id="menu-title" tabindex="-1">Explore the menu</h2>
@@ -97,46 +83,32 @@
 
             <div class="filters" role="group" aria-label="Filter drinks by category">
                 <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
-
                 <% for (const category of categories) { %>
-                    <button type="button" class="filter-button"
-                            data-category="<%= category %>" aria-pressed="false">
+                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false">
                         <%= category %>
                     </button>
                 <% } %>
 
                 <label class="search-label" for="menu-search">
-                    Search
-                    <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+                    Search <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
                 </label>
             </div>
 
-            <p id="menu-count" class="menu-count" aria-live="polite">
-                <%= menuitems.length %> drinks available
-            </p>
+            <p id="menu-count" class="menu-count" aria-live="polite"><%= menuitems.length %> drinks available</p>
 
             <div class="drink-grid">
                 <% for (const item of menuitems) { %>
-                    <article class="drink-card"
-                             data-category="<%= item.category || 'Other' %>"
+                    <article class="drink-card" data-category="<%= item.category || 'Other' %>"
                              data-name="<%= item.name.toLowerCase() %>">
-
                         <div class="drink-art">
                             <span class="drink-emoji" aria-hidden="true">🧋</span>
-                            <button type="button" class="customize-button"
-                                    aria-label="Customize <%= item.name %>">
-                                Customize
-                            </button>
+                            <button type="button" class="customize-button" aria-label="Customize <%= item.name %>">Customize</button>
                         </div>
-
                         <div class="drink-info">
                             <p class="drink-category"><%= item.category || 'Other' %></p>
                             <h3><%= item.name %></h3>
-
                             <button type="button" class="button button-light add-to-cart"
-                                    data-id="<%= item.id %>"
-                                    data-name="<%= item.name %>"
-                                    data-price="<%= item.price %>"
+                                    data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>"
                                     aria-label="Add <%= item.name %> to cart for $<%= Number(item.price).toFixed(2) %>">
                                 <span class="cart-text">Add to Cart</span>
                                 <span class="cart-price">$<%= Number(item.price).toFixed(2) %></span>
@@ -146,11 +118,12 @@
                 <% } %>
             </div>
 
-            <p id="menu-empty" class="empty-message" <%= menuitems.length ? 'hidden' : '' %>>
+            <p id="menu-empty" class="empty-message" <% if (menuitems.length > 0) { %>hidden<% } %>>
                 No matching drinks found.
             </p>
         </section>
 
+        <!-- Cart and checkout -->
         <section id="cart-section" hidden>
             <h2 id="cart-title" tabindex="-1">Your Cart</h2>
             <div id="cart-items"></div>
@@ -158,47 +131,31 @@
 
             <div class="discount-entry">
                 <label for="discount-code">Discount Code</label>
-
                 <div class="discount-controls">
-                    <input type="text" id="discount-code"
-                        placeholder="Enter your code"
-                        autocomplete="off">
-
-                    <button type="button" id="apply-discount" class="button button-light">
-                        Apply Code
-                    </button>
+                    <input type="text" id="discount-code" placeholder="Enter your code" autocomplete="off">
+                    <button type="button" id="apply-discount" class="button button-light">Apply Code</button>
                 </div>
-
                 <p id="discount-message" role="status" aria-live="polite"></p>
-
                 <p id="discount-preview" hidden>
                     Daily Spin savings (<span id="discount-percent">0</span>%):
                     -$<span id="discount-savings">0.00</span>
                 </p>
-
-                <h3 id="discounted-total" hidden>
-                    Estimated Total: $<span id="discounted-amount">0.00</span>
-                </h3>
             </div>
 
-            <button type="button" id="checkout-button" class="button button-light">
-                Place Order
-            </button>
+            <p>Sales Tax (8.25%): $<span id="cart-tax">0.00</span></p>
+            <h3>Total: $<span id="cart-grand-total">0.00</span></h3>
+            <button type="button" id="checkout-button" class="button button-light">Place Order</button>
             <p id="order-error" role="alert"></p>
-            <button type="button" id="back-button" class="button">
-                Continue Shopping
-            </button>
+            <button type="button" id="back-button" class="button">Continue Shopping</button>
         </section>
 
+        <!-- Order confirmation -->
         <section id="confirmation-section" hidden>
             <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
             <p>Thank you for your order.</p>
             <p id="confirmation-order-number"></p>
             <p id="confirmation-total"></p>
-
-            <button type="button" id="new-order-button" class="button button-light">
-                Start New Order
-            </button>
+            <button type="button" id="new-order-button" class="button button-light">Start New Order</button>
         </section>
 
         <footer class="kiosk-footer">
@@ -207,12 +164,10 @@
         </footer>
     </main>
 
-    <dialog id="customize-dialog" class="customize-dialog"
-            aria-labelledby="customize-title">
+    <!-- Customize drink dialog -->
+    <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
         <form id="customize-form">
-            <button type="button" id="close-customize"
-                    aria-label="Close customization">&times;</button>
-
+            <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
             <div class="customize-header">
                 <div class="customize-image" aria-hidden="true">🧋</div>
                 <div>
@@ -224,13 +179,11 @@
             <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
                 <div class="modifier-row">
                     <strong><%= mod %></strong>
-
                     <div class="modifier-options" role="radiogroup" aria-label="<%= mod %>">
                         <% for (const level of ["Light", "Regular", "Extra"]) { %>
                             <label>
-                                <input type="radio" name="<%= mod %>"
-                                       value="<%= level %>"
-                                       <%= level === "Regular" ? "checked" : "" %>>
+                                <input type="radio" name="<%= mod %>" value="<%= level %>"
+                                       <% if (level === "Regular") { %>checked<% } %>>
                                 <span><%= level %></span>
                             </label>
                         <% } %>
@@ -245,19 +198,17 @@
         </form>
     </dialog>
 
+    <!-- Drink suggestion quiz dialog -->
     <dialog id="quiz-dialog" class="quiz-dialog" aria-labelledby="quiz-title">
         <button type="button" id="close-quiz" aria-label="Close quiz">&times;</button>
-
-        <h2 id="quiz-title">Find Your Perfect Boba</h2>
+        <h2 id="quiz-title">Find Your Perfect Drink</h2>
 
         <div id="quiz-questions">
             <p id="quiz-progress"></p>
-
             <fieldset class="quiz-fieldset">
                 <legend id="quiz-question"></legend>
                 <div id="quiz-options"></div>
             </fieldset>
-
             <div class="quiz-navigation">
                 <button type="button" id="quiz-back" class="button">Back</button>
                 <button type="button" id="quiz-next" class="button button-light">Next</button>
@@ -265,44 +216,29 @@
         </div>
 
         <div id="quiz-results" hidden>
-            <h3>Your Boba Matches!</h3>
+            <h3>Your Drink Matches!</h3>
             <p>Based on your answers, we recommend:</p>
-
             <div id="quiz-matches"></div>
-
-            <button type="button" id="quiz-restart" class="button button-light">
-                Retake Quiz
-            </button>
+            <button type="button" id="quiz-restart" class="button button-light">Retake Quiz</button>
         </div>
     </dialog>
 
-    <!-- Daily Boba Spin -->
+    <!-- Daily Boba Spin dialog -->
     <dialog id="spin-dialog" class="spin-dialog" aria-labelledby="spin-title">
-        <button type="button" id="close-spin" aria-label="Close Daily Spin">
-            &times;
-        </button>
-
-        <h2 id="spin-title">Daily Boba Spin</h2>
+        <button type="button" id="close-spin" aria-label="Close Daily Spin">&times;</button>
+        <h2 id="spin-title">Daily Spin</h2>
         <p id="spin-status" role="status" aria-live="polite"></p>
 
-        <!-- Shown when the customer is not signed in -->
         <div id="spin-login" hidden>
             <p>Sign in with Google to spin once per day and win a discount!</p>
-
-            <a href="/auth/google?next=/customer" class="button button-light">
-                Sign In with Google
-            </a>
+            <a href="/auth/google?next=/customer" class="button button-light">Sign In with Google</a>
         </div>
 
-        <!-- The spinning wheel -->
         <div id="spin-game" hidden>
             <div class="wheel-container">
                 <div class="wheel-pointer" aria-hidden="true"></div>
-
-                <div id="spin-wheel" class="spin-wheel"
-                    role="img"
-                    aria-label="Prize wheel with discounts from 5 to 50 percent">
-
+                <div id="spin-wheel" class="spin-wheel" role="img"
+                     aria-label="Prize wheel with discounts from 5 to 50 percent">
                     <span class="wheel-label" style="--angle:22.5deg">5%</span>
                     <span class="wheel-label" style="--angle:67.5deg">10%</span>
                     <span class="wheel-label" style="--angle:112.5deg">5%</span>
@@ -311,33 +247,21 @@
                     <span class="wheel-label" style="--angle:247.5deg">20%</span>
                     <span class="wheel-label" style="--angle:292.5deg">10%</span>
                     <span class="wheel-label" style="--angle:337.5deg">50%</span>
-
                     <span class="wheel-center" aria-hidden="true">SPIN</span>
                 </div>
             </div>
-
-            <button type="button" id="spin-go" class="button button-light">
-                Spin the Wheel!
-            </button>
-
+            <button type="button" id="spin-go" class="button button-light">Spin the Wheel!</button>
             <p class="spin-odds">
-                Prize odds: 5% off (50%), 10% off (25%),
-                15% off (15%), 20% off (9%), 50% off (1%).
+                Prize odds: 5% off (50%), 10% off (25%), 15% off (15%), 20% off (9%), 50% off (1%).
             </p>
         </div>
 
-        <!-- The customer's reward -->
         <div id="spin-result" hidden>
             <h3 id="spin-discount"></h3>
-
             <label for="spin-code">Your Discount Code</label>
             <input type="text" id="spin-code" readonly>
-
             <p>Valid today only (Central Time).</p>
-
-            <button type="button" id="spin-use" class="button button-light">
-                Use at Checkout
-            </button>
+            <button type="button" id="spin-use" class="button button-light">Use at Checkout</button>
         </div>
     </dialog>
 </body>
