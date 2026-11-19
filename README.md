@@ -9,6 +9,12 @@ Pearl Theory provides interfaces for customers, cashiers, managers, and kitchen 
 
 Built using Node.js, Express, EJS, and PostgreSQL, with Google OAuth authentication and external API integrations.
 
+## Live Website
+
+Pearl Theory is publicly hosted on Render and can be accessed at:
+
+**https://project3-troupe06.onrender.com**
+
 ## Running Locally
 
 1. Navigate to the backend directory and install dependencies:
