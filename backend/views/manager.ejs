@@ -11,10 +11,6 @@
     <%- include("header") %>
     <a href="#menu-title" class="skip-link">Skip to Menu</a>
     <main class="kiosk-shell">
-        <header class="kiosk-header">
-            <a href="/" class="button button-light">← Back to Portal</a>
-        </header>
-
         <section class="hero" aria-labelledby="manager-title">
             <div>
                 <p class="eyebrow">Manager Dashboard</p>
@@ -24,15 +20,16 @@
         </section>
 
         <section class="manager-section" aria-labelledby="menu-title">
+            <h2 id="menu-title" tabindex="-1">Menu items</h2>
+
             <div class="manager-section-header">
-                <h2 id="menu-title" tabindex="-1">Menu items</h2>
+                <label class="search-label" for="manager-menu-search">
+                    Search
+                    <input id="manager-menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+                </label>
+
                 <button type="button" id="add-menu-item" class="button button-light">+ Add Item</button>
             </div>
-
-            <label class="search-label" for="manager-menu-search">
-                Search
-                <input id="manager-menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
-            </label>
             <table id="manager-menu-table" class="manager-table">
                 <thead>
                     <tr>
@@ -52,11 +49,33 @@
                             <td><%= item.available ? "Available" : "Unavailable" %></td>
 
                             <td>
-                                <button type="button" class="button button-light edit-menu-item"
-                                        data-item="<%= JSON.stringify(item) %>"
-                                        data-recipe="<%= JSON.stringify(recipes.filter(recipe => recipe.item === item.id)) %>">
-                                    Edit
-                                </button>
+                                <div class="table-actions">
+                                    <button type="button" class="action-button edit-menu-item"
+                                            data-item="<%= JSON.stringify(item) %>"
+                                            data-recipe="<%= JSON.stringify(recipes.filter(recipe => recipe.item === item.id)) %>"
+                                            title="Edit item" aria-label="Edit <%= item.name %>">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <path d="m16 3 5 5L8 21H3v-5Z"/>
+                                            <path d="m13 6 5 5"/>
+                                        </svg>
+                                    </button>
+
+                                    <button type="button" class="action-button remove-menu-item"
+                                            data-id="<%= item.id %>"
+                                            data-name="<%= item.name %>"
+                                            title="Remove item" aria-label="Remove <%= item.name %>">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <path d="M3 6h18"/>
+                                            <path d="M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6"/>
+                                            <path d="M9 6V3h6v3"/>
+                                            <path d="M10 10v7M14 10v7"/>
+                                        </svg>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <% } %>
@@ -65,12 +84,26 @@
         </section>
 
         <section class="manager-section" aria-labelledby="inventory-title">
-            <h1 id="inventory-title">Inventory</h1>
-            <p>Ingredients to reorder: <%= inventory.filter(item => item.low).length %></p>
-            <label>
-                <input id="low-stock-toggle" type="checkbox">
-                Show only low stock
-            </label>
+            <h2 id="inventory-title">Inventory</h2>
+
+            <div class="manager-section-header">
+                <label class="search-label" for="manager-inventory-search">
+                    Search
+                    <input id="manager-inventory-search" type="search" placeholder="e.g., Milk" autocomplete="off">
+                </label>
+
+                <button type="button" id="restock-all" class="button button-light">+ Restock All</button>
+            </div>
+
+            <div class="inventory-controls">
+                <span>Ingredients to reorder: <strong><%= inventory.filter(item => item.low).length %></strong></span>
+
+                <label>
+                    <input id="low-stock-toggle" type="checkbox">
+                    Show only low stock
+                </label>
+            </div>
+
             <table id="inventory-table" class="manager-table">
                 <thead>
                     <tr>
@@ -90,12 +123,23 @@
                             <td><%= item.low ? "Low" : "OK" %></td>
 
                             <td>
-                                <button type="button" class="button button-light restock-button"
-                                        data-id="<%= item.id %>"
-                                        data-name="<%= item.name %>"
-                                        data-unit="<%= item.unit %>">
-                                    Restock
-                                </button>
+                                <div class="table-actions">
+                                    <button type="button" class="action-button restock-button"
+                                            data-id="<%= item.id %>"
+                                            data-name="<%= item.name %>"
+                                            data-unit="<%= item.unit %>"
+                                            title="Restock ingredient" aria-label="Restock <%= item.name %>">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <path d="M21 8V6l-9-4-9 4v12l9 4 3-1"/>
+                                            <path d="m3 6 9 4 9-4"/>
+                                            <path d="M12 10v12"/>
+                                            <path d="m7.5 4 9 4"/>
+                                            <path d="M19 13v8M15 17h8"/>
+                                        </svg>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <% } %>
@@ -111,6 +155,7 @@
                     <tr>
                         <th scope="col">Order</th>
                         <th scope="col">Time</th>
+                        <th scope="col">Source</th>
                         <th scope="col">Taken by</th>
                         <th scope="col">Status</th>
                         <th scope="col">Total</th>
@@ -121,7 +166,16 @@
                         <tr>
                             <td>#<%= order.id %></td>
                             <td><%= new Date(order.time).toLocaleString("en-US") %></td>
-                            <td><%= order.employee || "Kiosk" %></td>
+                            <td><%= order.source %></td>
+                            <td>
+                                <% if (order.employee) { %>
+                                    <%= order.employee %>
+                                <% } else if (order.source === "Cashier") { %>
+                                    Unregistered
+                                <% } else { %>
+                                    —
+                                <% } %>
+                            </td>
                             <td><%= order.status %></td>
                             <td>$<%= Number(order.total).toFixed(2) %></td>
                         </tr>
@@ -229,13 +283,20 @@
             <input type="text" id="menu-name" maxlength="100" required>
 
             <label for="menu-category">Category</label>
-            <input type="text" id="menu-category" list="menu-categories" maxlength="50" required>
 
-            <datalist id="menu-categories">
+            <select id="menu-category" required>
+                <option value="" disabled selected>Select a category</option>
+
                 <% for (const category of new Set(menuitems.map(item => item.category).filter(Boolean))) { %>
-                    <option value="<%= category %>"></option>
+                    <option value="<%= category %>"><%= category %></option>
                 <% } %>
-            </datalist>
+
+                <option value="__new__">+ New Category</option>
+            </select>
+
+            <input type="text" id="new-category" maxlength="50"
+                placeholder="Enter new category" aria-label="New category name"
+                autocomplete="off" hidden>
 
             <label for="menu-price">Price ($)</label>
             <input type="number" id="menu-price" min="0.01" step="0.01" required>
@@ -254,7 +315,7 @@
                         <span><%= ingredient.name %> (<%= ingredient.unit %>)</span>
                         <input type="number" class="recipe-amount"
                             data-id="<%= ingredient.id %>"
-                            min="0" step="0.01" placeholder="0">
+                            min="0" step="1" placeholder="0">
                     </label>
                 <% } %>
             </div>
@@ -274,7 +335,7 @@
 
         <form id="restock-form">
             <label for="restock-amount" id="restock-label">Amount to Add</label>
-            <input type="number" id="restock-amount" min="0.01" step="0.01" required>
+            <input type="number" id="restock-amount" min="1" step="1" required>
 
             <p id="restock-status" role="status"></p>
 

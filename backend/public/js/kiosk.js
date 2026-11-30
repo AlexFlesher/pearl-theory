@@ -296,7 +296,7 @@ function openCustomization(button, index) {
     document.getElementById("customize-title").textContent = button.dataset.name;
     document.getElementById("customize-price").textContent = `$${Number(button.dataset.price).toFixed(2)}`;
 
-    displayCustomizationOptions(button);
+    displayCustomizationOptions(button, customizeForm);
 
     if (editingIndex >= 0) {
         const choices = (cart[editingIndex].choice || "").split(", ");
@@ -330,15 +330,8 @@ customizeDialog.addEventListener("close", function () {
 
 customizeForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    const changes = [];
-
-    for (const input of customizeForm.querySelectorAll("input:checked")) {
-        if (input.value !== "Regular" && input.value !== "None") {
-            changes.push(`${input.value} ${input.name}`);
-        }
-    }
-
-    const choice = changes.join(", ");
+    const choice = getCustomizationChoice(customizeForm);
+    
     if (editingIndex >= 0) {
         cart[editingIndex].choice = choice;
         saveCart();

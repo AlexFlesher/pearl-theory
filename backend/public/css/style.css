@@ -362,6 +362,10 @@ button {
     gap: 10px;
 }
 
+.kiosk-actions { width: 100%; }
+
+#cart-button { margin-left: auto; }
+
 .kiosk-header .button {
     display: inline-flex;
     justify-content: center;
@@ -955,6 +959,255 @@ button {
     margin-top: 10px;
 }
 
+/* Cashier screen */
+.cashier-shell {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    padding: 20px;
+    height: calc(100vh - 65px);
+    box-sizing: border-box;
+}
+
+.cashier-menu {
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.cashier-menu h1 { margin: 0 0 15px; }
+
+#cashier-search {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.cashier-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+}
+
+.cashier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.cashier-drink {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 90px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+}
+
+.cashier-drink:hover { background: var(--art); }
+
+.cashier-drink span { color: var(--price); }
+
+.cashier-order {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+}
+
+.cashier-order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cashier-order-header h2 { margin: 0; }
+
+.cashier-order-header span { color: var(--muted); }
+
+#cashier-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px 0;
+}
+
+.cashier-order-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.cashier-order-item p {
+    margin: 5px 0 10px;
+    color: var(--muted);
+    font-size: 0.9em;
+}
+
+.cashier-item-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cashier-item-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--ink);
+}
+
+.cashier-item-controls button:hover { background: var(--art); }
+
+.cashier-item-price { margin-left: auto; }
+
+.cashier-totals {
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+}
+
+.cashier-totals div {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.cashier-grand-total {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 1.4em;
+}
+
+.cashier-order-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#clear-order {
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--ink);
+}
+
+.cashier-order button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#cashier-status {
+    margin: 15px 0 0;
+    line-height: 1.5;
+}
+
+#cashier-status:empty { display: none; }
+
+/* Kitchen display */
+.kitchen-shell { padding: 25px; }
+
+.kitchen-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.kitchen-heading h1 { margin: 0; }
+
+#kitchen-count {
+    font-size: 1.1em;
+    color: var(--muted);
+}
+
+.kitchen-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+.kitchen-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.kitchen-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 20px;
+    background: var(--accent);
+    color: white;
+}
+
+.kitchen-card-header h2 { margin: 0; }
+
+.kitchen-card-header span { font-size: 0.9em; }
+
+.kitchen-elapsed { font-weight: bold; }
+
+.kitchen-items {
+    flex: 1;
+    padding: 0 20px;
+}
+
+.kitchen-item {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.kitchen-item:last-child { border-bottom: none; }
+
+.kitchen-item strong { font-size: 1.1em; }
+
+.kitchen-item p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.kitchen-complete {
+    margin: 15px 20px 20px;
+    min-height: 50px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.kitchen-complete:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#kitchen-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+}
+
+#kitchen-status { color: var(--ink); }
+
+#kitchen-status:empty { display: none; }
+
 /* Manager dashboard */
 .manager-section {
     margin-top: 32px;
@@ -993,7 +1246,17 @@ button {
     margin-bottom: 15px;
 }
 
-.manager-section-header h2 { margin: 0; }
+.manager-section-header .search-label { margin: 0; }
+
+.inventory-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 10px;
+    color: var(--muted);
+}
+
+.inventory-controls strong { color: var(--ink); }
 
 .manager-dialog {
     width: 550px;
@@ -1015,13 +1278,17 @@ button {
     gap: 10px;
 }
 
-.manager-dialog input:not([type="checkbox"]) {
+.manager-dialog input:not([type="checkbox"]),
+.manager-dialog select {
     padding: 10px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
     color: var(--ink);
+    font: inherit;
 }
+
+.manager-dialog select { cursor: pointer; }
 
 .manager-dialog h3, .manager-dialog p { margin: 5px 0; }
 
@@ -1055,6 +1322,48 @@ button {
 #menu-status:empty { display: none; }
 
 #save-menu:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.manager-table:has(.table-actions) th:last-child,
+.manager-table:has(.table-actions) td:last-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+}
+
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.action-button svg {
+    width: 100%;
+    height: 100%;
+}
+
+.action-button:hover { background: var(--art); }
+
+.remove-menu-item { color: #c0392b; }
+
+.action-button:disabled {
     opacity: 0.5;
     cursor: default;
 }
@@ -1136,7 +1445,7 @@ button {
 }
 
 .sales-chart-bar::-webkit-meter-optimum-value {
-    background: var(--ink);
+    background: var(--accent);
     border-radius: 6px;
 }
 
