@@ -430,8 +430,16 @@ function getIngredientMultiplier(name, choice) {
     return 1;
 }
 
-/* Customer checkout and inventory updates */
-app.post("/api/orders", async (req, res) => {
+/* Shared checkout and inventory updates */
+app.post("/api/orders", (req, res) => {
+    submitOrder(req, res, "Kiosk");
+});
+
+app.post("/api/cashier/orders", requireLogin, (req, res) => {
+    submitOrder(req, res, "Cashier");
+});
+
+async function submitOrder(req, res, orderSource) {
     const items = req.body && req.body.items;
     let discountCode = "";
 
@@ -523,10 +531,28 @@ app.post("/api/orders", async (req, res) => {
         const taxCents = Math.round(subtotalCents * 0.0825);
         const totalPrice = ((subtotalCents + taxCents) / 100).toFixed(2);
 
+        // Identify the employee processing a cashier order.
+        let employeeId = null;
+
+        if (orderSource === "Cashier") {
+            const employee = await client.query(`
+                SELECT employeeId AS id
+                FROM Employee
+                WHERE LOWER(email) = LOWER($1)
+            `, [req.user.email]);
+
+            if (employee.rows.length > 0) {
+                employeeId = employee.rows[0].id;
+            }
+        }
+
         await client.query(`
-            INSERT INTO Orders (orderId, timestamp, orderStatus, totalPrice, processedByEmployee)
-            VALUES ($1, NOW(), 'Pending', $2, NULL)
-        `, [orderId, totalPrice]);
+            INSERT INTO Orders (
+                orderId, timestamp, orderStatus, totalPrice,
+                processedByEmployee, orderSource
+            )
+            VALUES ($1, NOW(), 'Pending', $2, $3, $4)
+        `, [orderId, totalPrice, employeeId, orderSource]);
 
         // Save each drink and deduct the ingredients in its recipe.
         for (const item of savedItems) {
@@ -630,7 +656,7 @@ app.post("/api/orders", async (req, res) => {
             client.release();
         }
     }
-});
+}
 
 /* Cashier and Kitchen pages */
 app.get("/cashier", requireLogin, async (req, res) => {
@@ -743,13 +769,15 @@ async function getInventory() {
 
 async function getRecentOrders() {
     const result = await pool.query(`
-        SELECT o.orderId AS id, o.timestamp AS time, o.orderStatus AS status,
-               o.totalPrice AS total, e.employeeName AS employee
+        SELECT o.orderId AS id, o.timestamp AS time,
+               o.orderStatus AS status, o.totalPrice AS total,
+               o.orderSource AS source, e.employeeName AS employee
         FROM Orders o
         LEFT JOIN Employee e ON e.employeeId = o.processedByEmployee
         ORDER BY o.timestamp DESC
         LIMIT $1
     `, [recentOrderLimit]);
+
     return result.rows;
 }
 
@@ -988,6 +1016,22 @@ app.post("/api/manager/inventory", async (req, res) => {
     } catch (error) {
         console.error("Inventory update error:", error);
         res.status(500).json({ error: "Could not update inventory." });
+    }
+});
+
+/* Restock all low-stock ingredients */
+app.post("/api/manager/inventory/restock-all", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            UPDATE Ingredient
+            SET quantityAvailable = reorderAmount
+            WHERE quantityAvailable < reorderAmount
+        `);
+
+        res.json({ updated: result.rowCount });
+    } catch (error) {
+        console.error("Restock all error:", error);
+        res.status(500).json({ error: "Could not restock inventory." });
     }
 });
 

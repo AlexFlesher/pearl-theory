@@ -1248,6 +1248,16 @@ button {
 
 .manager-section-header .search-label { margin: 0; }
 
+.inventory-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 10px;
+    color: var(--muted);
+}
+
+.inventory-controls strong { color: var(--ink); }
+
 .manager-dialog {
     width: 550px;
     max-height: 85vh;
@@ -1435,7 +1445,7 @@ button {
 }
 
 .sales-chart-bar::-webkit-meter-optimum-value {
-    background: var(--ink);
+    background: var(--accent);
     border-radius: 6px;
 }
 

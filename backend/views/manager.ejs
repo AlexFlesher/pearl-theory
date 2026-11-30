@@ -84,12 +84,26 @@
         </section>
 
         <section class="manager-section" aria-labelledby="inventory-title">
-            <h1 id="inventory-title">Inventory</h1>
-            <p>Ingredients to reorder: <%= inventory.filter(item => item.low).length %></p>
-            <label>
-                <input id="low-stock-toggle" type="checkbox">
-                Show only low stock
-            </label>
+            <h2 id="inventory-title">Inventory</h2>
+
+            <div class="manager-section-header">
+                <label class="search-label" for="manager-inventory-search">
+                    Search
+                    <input id="manager-inventory-search" type="search" placeholder="e.g., Milk" autocomplete="off">
+                </label>
+
+                <button type="button" id="restock-all" class="button button-light">+ Restock All</button>
+            </div>
+
+            <div class="inventory-controls">
+                <span>Ingredients to reorder: <strong><%= inventory.filter(item => item.low).length %></strong></span>
+
+                <label>
+                    <input id="low-stock-toggle" type="checkbox">
+                    Show only low stock
+                </label>
+            </div>
+
             <table id="inventory-table" class="manager-table">
                 <thead>
                     <tr>
@@ -141,6 +155,7 @@
                     <tr>
                         <th scope="col">Order</th>
                         <th scope="col">Time</th>
+                        <th scope="col">Source</th>
                         <th scope="col">Taken by</th>
                         <th scope="col">Status</th>
                         <th scope="col">Total</th>
@@ -151,7 +166,16 @@
                         <tr>
                             <td>#<%= order.id %></td>
                             <td><%= new Date(order.time).toLocaleString("en-US") %></td>
-                            <td><%= order.employee || "Kiosk" %></td>
+                            <td><%= order.source %></td>
+                            <td>
+                                <% if (order.employee) { %>
+                                    <%= order.employee %>
+                                <% } else if (order.source === "Cashier") { %>
+                                    Unregistered
+                                <% } else { %>
+                                    —
+                                <% } %>
+                            </td>
                             <td><%= order.status %></td>
                             <td>$<%= Number(order.total).toFixed(2) %></td>
                         </tr>

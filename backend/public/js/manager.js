@@ -1,27 +1,32 @@
-// Search the manager menu table and filter the inventory table
+/* Manager table filtering */
 const menuSearch = document.getElementById("manager-menu-search");
 const menuRows = document.querySelectorAll("#manager-menu-table tbody tr");
-const lowStockToggle = document.getElementById("low-stock-toggle");
+const inventorySearch = document.getElementById("manager-inventory-search");
 const inventoryRows = document.querySelectorAll("#inventory-table tbody tr");
+const lowStockToggle = document.getElementById("low-stock-toggle");
 
 function filterMenuTable() {
     const search = menuSearch.value.trim().toLowerCase();
+
     for (const row of menuRows) {
         row.hidden = !row.textContent.toLowerCase().includes(search);
     }
 }
 
 function filterInventoryTable() {
+    const search = inventorySearch.value.trim().toLowerCase();
+
     for (const row of inventoryRows) {
-        row.hidden = lowStockToggle.checked && row.dataset.low !== "true";
+        const matchesName = row.cells[0].textContent.toLowerCase().includes(search);
+        const matchesStock = !lowStockToggle.checked || row.dataset.low === "true";
+
+        row.hidden = !(matchesName && matchesStock);
     }
 }
 
-// Only run on the manager page
-if (menuSearch && lowStockToggle) {
-    menuSearch.addEventListener("input", filterMenuTable);
-    lowStockToggle.addEventListener("change", filterInventoryTable);
-}
+menuSearch.addEventListener("input", filterMenuTable);
+inventorySearch.addEventListener("input", filterInventoryTable);
+lowStockToggle.addEventListener("change", filterInventoryTable);
 
 /* Menu management */
 const menuDialog = document.getElementById("menu-dialog");
@@ -246,5 +251,33 @@ restockForm.addEventListener("submit", async function (event) {
         restockStatus.textContent = error.message;
     } finally {
         saveRestock.disabled = false;
+    }
+});
+
+/* Restock all ingredients */
+const restockAll = document.getElementById("restock-all");
+
+restockAll.addEventListener("click", async function () {
+    if (!confirm("Restock all low-stock ingredients?")) {
+        return;
+    }
+
+    restockAll.disabled = true;
+
+    try {
+        const response = await fetch("/api/manager/inventory/restock-all", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error);
+        }
+
+        window.location.reload();
+    } catch (error) {
+        alert(error.message);
+        restockAll.disabled = false;
     }
 });
