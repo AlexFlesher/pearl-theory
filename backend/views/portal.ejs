@@ -36,5 +36,13 @@
             <span class="portal-location">📍 College Station, TX</span>
         </div>
     </main>
+
+    <script>
+        document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) {
+                window.location.reload();
+            }
+        });
+    </script>
 </body>
 </html>

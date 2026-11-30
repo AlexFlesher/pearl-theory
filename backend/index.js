@@ -139,6 +139,7 @@ app.get("/health", (req, res) => {
 
 /* Portal Hub */
 app.get("/", (req, res) => {
+    res.set("Cache-Control", "no-store");
     res.render("portal", { vendorName });
 });
 
@@ -551,7 +552,7 @@ async function submitOrder(req, res, orderSource) {
                 orderId, timestamp, orderStatus, totalPrice,
                 processedByEmployee, orderSource
             )
-            VALUES ($1, NOW(), 'Pending', $2, $3, $4)
+            VALUES ($1, NOW() AT TIME ZONE 'UTC', 'Pending', $2, $3, $4)
         `, [orderId, totalPrice, employeeId, orderSource]);
 
         // Save each drink and deduct the ingredients in its recipe.
@@ -769,7 +770,7 @@ async function getInventory() {
 
 async function getRecentOrders() {
     const result = await pool.query(`
-        SELECT o.orderId AS id, o.timestamp AS time,
+        SELECT o.orderId AS id, o.timestamp AT TIME ZONE 'UTC' AS time,
                o.orderStatus AS status, o.totalPrice AS total,
                o.orderSource AS source, e.employeeName AS employee
         FROM Orders o
@@ -788,7 +789,8 @@ async function getSalesReport(start, end) {
                COALESCE(SUM(totalPrice), 0) AS total,
                COALESCE(AVG(totalPrice), 0) AS average
         FROM Orders
-        WHERE timestamp::date BETWEEN $1::date AND $2::date
+        WHERE (timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago')::date
+              BETWEEN $1::date AND $2::date
     `, [start, end]);
 
     return result.rows[0];
@@ -796,12 +798,16 @@ async function getSalesReport(start, end) {
 
 async function getDailySales(start, end) {
     const result = await pool.query(`
-        SELECT TO_CHAR(timestamp::date, 'MM/DD/YYYY') AS day,
+        SELECT TO_CHAR(localTime::date, 'MM/DD/YYYY') AS day,
                SUM(totalPrice) AS total
-        FROM Orders
-        WHERE timestamp::date BETWEEN $1::date AND $2::date
-        GROUP BY timestamp::date
-        ORDER BY timestamp::date
+        FROM (
+            SELECT timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago' AS localTime,
+                   totalPrice
+            FROM Orders
+        ) AS sales
+        WHERE localTime::date BETWEEN $1::date AND $2::date
+        GROUP BY localTime::date
+        ORDER BY localTime::date
     `, [start, end]);
 
     return result.rows;
@@ -815,7 +821,8 @@ async function getProductSales(start, end) {
         FROM OrderItem oi
         JOIN Orders o ON oi.orderId = o.orderId
         JOIN MenuItem m ON oi.itemId = m.itemId
-        WHERE o.timestamp::date BETWEEN $1::date AND $2::date
+        WHERE (o.timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago')::date
+              BETWEEN $1::date AND $2::date
         GROUP BY m.itemId, m.itemName
         ORDER BY quantity DESC
     `, [start, end]);
@@ -837,8 +844,8 @@ app.get("/manager", requireLogin, async (req, res) => {
         const salesTotal = orders.reduce((sum, order) => sum + Number(order.total), 0);
 
         const dates = await pool.query(`
-            SELECT TO_CHAR(CURRENT_DATE - 6, 'YYYY-MM-DD') AS start,
-                TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS end
+            SELECT TO_CHAR((NOW() AT TIME ZONE 'America/Chicago')::date - 6, 'YYYY-MM-DD') AS start,
+                TO_CHAR((NOW() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS end
         `);
 
         const start = req.query.start || dates.rows[0].start;

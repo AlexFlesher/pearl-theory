@@ -165,7 +165,7 @@
                     <% for (const order of orders) { %>
                         <tr>
                             <td>#<%= order.id %></td>
-                            <td><%= new Date(order.time).toLocaleString("en-US") %></td>
+                            <td><%= new Date(order.time).toLocaleString("en-US", { timeZone: "America/Chicago" }) %></td>
                             <td><%= order.source %></td>
                             <td>
                                 <% if (order.employee) { %>

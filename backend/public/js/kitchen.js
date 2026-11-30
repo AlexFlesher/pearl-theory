@@ -26,6 +26,7 @@ function displayOrders(orders) {
 
         const time = document.createElement("span");
         time.textContent = new Date(order.time).toLocaleTimeString("en-US", {
+            timeZone: "America/Chicago",
             hour: "numeric",
             minute: "2-digit"
         });
