@@ -256,18 +256,54 @@ for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
     });
 }
 
+function displayCustomizationOptions(button) {
+    const modifiers = button.dataset.modifiers.split(",");
+
+    for (const group of customizeForm.querySelectorAll(".modifier-options")) {
+        const modifier = group.dataset.modifier;
+        let levels = ["None", "Add"];
+        let defaultLevel = "None";
+
+        if (modifiers.includes(modifier)) {
+            levels = ["Light", "Regular", "Extra"];
+            defaultLevel = "Regular";
+        }
+
+        group.innerHTML = "";
+
+        for (const level of levels) {
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            const span = document.createElement("span");
+
+            input.type = "radio";
+            input.name = modifier;
+            input.value = level;
+            input.checked = level === defaultLevel;
+
+            span.textContent = level;
+
+            label.appendChild(input);
+            label.appendChild(span);
+            group.appendChild(label);
+        }
+    }
+}
+
 function openCustomization(button, index) {
     selectedDrink = button;
     editingIndex = index;
     document.getElementById("customize-title").textContent = button.dataset.name;
     document.getElementById("customize-price").textContent = `$${Number(button.dataset.price).toFixed(2)}`;
-    customizeForm.reset();
+
+    displayCustomizationOptions(button);
 
     if (editingIndex >= 0) {
         const choices = (cart[editingIndex].choice || "").split(", ");
 
         for (const input of customizeForm.querySelectorAll("input")) {
             const option = `${input.value} ${input.name}`;
+
             if (choices.includes(option)) {
                 input.checked = true;
             }
@@ -297,7 +333,7 @@ customizeForm.addEventListener("submit", function (event) {
     const changes = [];
 
     for (const input of customizeForm.querySelectorAll("input:checked")) {
-        if (input.value !== "Regular") {
+        if (input.value !== "Regular" && input.value !== "None") {
             changes.push(`${input.value} ${input.name}`);
         }
     }
