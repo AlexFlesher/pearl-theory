@@ -5,25 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kitchen Display | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f7f4f1;
-            color: #29221f;
-            text-align: center;
-        }
-        main {
-            padding: 24px 16px;
-        }
-    </style>
+    <script src="/js/kitchen.js" defer></script>
 </head>
 <body>
     <%- include("header") %>
-    <main>
-        <h1>Kitchen Display</h1>
-        <p>View and complete incoming orders</p>
-        <p>Additional features are planned for later sprints.</p>
-        <a href="/" class="back-button">Back to Interface Select</a>
+
+    <main class="kitchen-shell">
+        <div class="kitchen-heading">
+            <h1>Active Orders</h1>
+            <span id="kitchen-count">0 active orders</span>
+        </div>
+
+        <p id="kitchen-status" role="status"></p>
+
+        <div id="kitchen-orders" class="kitchen-grid"></div>
+
+        <div id="kitchen-empty">
+            <h2>No Active Orders</h2>
+            <p>New orders will automatically appear here.</p>
+        </div>
     </main>
 </body>
 </html>

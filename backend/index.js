@@ -153,33 +153,40 @@ async function getAvailableMenuItems() {
     return result.rows;
 }
 
-app.get("/customer", async (req, res) => {
-    try {
-        const menuitems = await getAvailableMenuItems();
-        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
+/* Shared ordering menu */
+async function getOrderingMenu() {
+    const menuitems = await getAvailableMenuItems();
 
-        const recipes = await pool.query(`
-            SELECT mi.itemId AS id, i.ingredientName AS name
-            FROM MenuItemIngredient mi
-            JOIN Ingredient i ON mi.ingredientId = i.ingredientId
-            WHERE mi.amountRequired > 0
-        `);
+    const recipes = await pool.query(`
+        SELECT mi.itemId AS id, i.ingredientName AS name
+        FROM MenuItemIngredient mi
+        JOIN Ingredient i ON mi.ingredientId = i.ingredientId
+        WHERE mi.amountRequired > 0
+    `);
 
-        for (const item of menuitems) {
-            item.modifiers = [];
+    for (const item of menuitems) {
+        item.modifiers = [];
 
-            for (const ingredient of recipes.rows) {
-                if (ingredient.id !== item.id) {
-                    continue;
-                }
+        for (const ingredient of recipes.rows) {
+            if (ingredient.id !== item.id) {
+                continue;
+            }
 
-                const modifier = getIngredientModifier(ingredient.name);
+            const modifier = getIngredientModifier(ingredient.name);
 
-                if (modifier !== "" && !item.modifiers.includes(modifier)) {
-                    item.modifiers.push(modifier);
-                }
+            if (modifier !== "" && !item.modifiers.includes(modifier)) {
+                item.modifiers.push(modifier);
             }
         }
+    }
+
+    return menuitems;
+}
+
+app.get("/customer", async (req, res) => {
+    try {
+        const menuitems = await getOrderingMenu();
+        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
 
         res.render("customer", { vendorName, menuitems, categories });
     } catch (error) {
@@ -518,7 +525,7 @@ app.post("/api/orders", async (req, res) => {
 
         await client.query(`
             INSERT INTO Orders (orderId, timestamp, orderStatus, totalPrice, processedByEmployee)
-            VALUES ($1, NOW(), 'Completed', $2, NULL)
+            VALUES ($1, NOW(), 'Pending', $2, NULL)
         `, [orderId, totalPrice]);
 
         // Save each drink and deduct the ingredients in its recipe.
@@ -626,12 +633,91 @@ app.post("/api/orders", async (req, res) => {
 });
 
 /* Cashier and Kitchen pages */
-app.get("/cashier", requireLogin, (req, res) => {
-    res.render("cashier", { vendorName });
+app.get("/cashier", requireLogin, async (req, res) => {
+    try {
+        const menuitems = await getOrderingMenu();
+        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
+
+        res.render("cashier", { vendorName, menuitems, categories });
+    } catch (error) {
+        console.error("Cashier menu error:", error);
+        res.status(500).send("Menu is temporarily unavailable.");
+    }
 });
 
 app.get("/kitchen", requireLogin, (req, res) => {
     res.render("kitchen", { vendorName });
+});
+
+/* Kitchen orders */
+app.get("/api/kitchen/orders", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT o.orderId AS id,
+                   o.timestamp AS time,
+                   m.itemName AS name,
+                   oi.amountPurchased AS quantity,
+                   oi.modifications AS choice
+            FROM Orders o
+            JOIN OrderItem oi ON o.orderId = oi.orderId
+            JOIN MenuItem m ON oi.itemId = m.itemId
+            WHERE o.orderStatus = 'Pending'
+            ORDER BY o.timestamp, o.orderId, oi.orderItemId
+        `);
+
+        const orders = [];
+
+        for (const row of result.rows) {
+            let order = orders.find(order => order.id === row.id);
+
+            if (!order) {
+                order = {
+                    id: row.id,
+                    time: row.time,
+                    items: []
+                };
+
+                orders.push(order);
+            }
+
+            order.items.push({
+                name: row.name,
+                quantity: row.quantity,
+                choice: row.choice
+            });
+        }
+
+        res.set("Cache-Control", "no-store");
+        res.json(orders);
+    } catch (error) {
+        console.error("Kitchen orders error:", error);
+        res.status(500).json({ error: "Could not retrieve orders." });
+    }
+});
+
+app.post("/api/kitchen/complete", async (req, res) => {
+    const { id } = req.body;
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: "Invalid order." });
+    }
+
+    try {
+        const result = await pool.query(`
+            UPDATE Orders
+            SET orderStatus = 'Completed'
+            WHERE orderId = $1 AND orderStatus = 'Pending'
+        `, [id]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: "Order is no longer pending." });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error("Order completion error:", error);
+        res.status(500).json({ error: "Could not complete order." });
+    }
 });
 
 /* Manager Dashboard */

@@ -1,0 +1,149 @@
+/* Kitchen orders */
+const kitchenOrders = document.getElementById("kitchen-orders");
+const kitchenCount = document.getElementById("kitchen-count");
+const kitchenEmpty = document.getElementById("kitchen-empty");
+const kitchenStatus = document.getElementById("kitchen-status");
+
+let updating = false;
+let previousOrders = "";
+
+/* Display active orders */
+function displayOrders(orders) {
+    kitchenOrders.replaceChildren();
+
+    kitchenCount.textContent = orders.length + " active orders";
+    kitchenEmpty.hidden = orders.length !== 0;
+
+    for (const order of orders) {
+        const card = document.createElement("article");
+        card.className = "kitchen-card";
+
+        const header = document.createElement("div");
+        header.className = "kitchen-card-header";
+
+        const title = document.createElement("h2");
+        title.textContent = "Order #" + order.id;
+
+        const time = document.createElement("span");
+        time.textContent = new Date(order.time).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+
+        const elapsed = document.createElement("span");
+        elapsed.className = "kitchen-elapsed";
+        elapsed.dataset.time = order.time;
+
+        header.append(title, time, elapsed);
+
+        const items = document.createElement("div");
+        items.className = "kitchen-items";
+
+        for (const item of order.items) {
+            const row = document.createElement("div");
+            row.className = "kitchen-item";
+
+            const name = document.createElement("strong");
+            name.textContent = item.quantity + " × " + item.name;
+
+            const choice = document.createElement("p");
+            choice.textContent = item.choice || "Standard recipe";
+
+            row.append(name, choice);
+            items.appendChild(row);
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-light kitchen-complete";
+        button.textContent = "Complete Order";
+
+        button.addEventListener("click", function () {
+            completeOrder(order.id, button);
+        });
+
+        card.append(header, items, button);
+        kitchenOrders.appendChild(card);
+    }
+}
+
+/* Order elapsed time */
+function updateElapsedTimes() {
+    for (const element of document.querySelectorAll(".kitchen-elapsed")) {
+        const minutes = Math.max(0, Math.floor(
+            (Date.now() - new Date(element.dataset.time).getTime()) / 60000
+        ));
+
+        element.textContent = minutes + " min elapsed";
+    }
+}
+
+/* Retrieve incoming orders */
+async function loadOrders() {
+    if (updating) {
+        return;
+    }
+
+    updating = true;
+
+    try {
+        const response = await fetch("/api/kitchen/orders");
+
+        if (!response.ok) {
+            throw new Error("Could not retrieve orders.");
+        }
+
+        const orders = await response.json();
+        const currentOrders = JSON.stringify(orders);
+
+        if (currentOrders !== previousOrders) {
+            displayOrders(orders);
+            previousOrders = currentOrders;
+        }
+
+        updateElapsedTimes();
+        kitchenStatus.textContent = "";
+    } catch (error) {
+        kitchenStatus.textContent = error.message;
+    } finally {
+        updating = false;
+    }
+}
+
+/* Complete an order */
+async function completeOrder(id, button) {
+    if (updating) {
+        return;
+    }
+
+    updating = true;
+    button.disabled = true;
+    button.textContent = "Completing...";
+
+    try {
+        const response = await fetch("/api/kitchen/complete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error);
+        }
+    } catch (error) {
+        kitchenStatus.textContent = error.message;
+        button.disabled = false;
+        button.textContent = "Complete Order";
+        return;
+    } finally {
+        updating = false;
+    }
+
+    await loadOrders();
+}
+
+/* Automatically check for new orders */
+loadOrders();
+setInterval(loadOrders, 2000);

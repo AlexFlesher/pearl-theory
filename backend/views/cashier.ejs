@@ -5,25 +5,111 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cashier Screen | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f7f4f1;
-            color: #29221f;
-            text-align: center;
-        }
-        main {
-            padding: 24px 16px;
-        }
-    </style>
+    <script src="/js/customization.js" defer></script>
+    <script src="/js/cashier.js" defer></script>
 </head>
 <body>
     <%- include("header") %>
-    <main>
-        <h1>Cashier Screen</h1>
-        <p>Take and submit orders</p>
-        <p>Additional features are planned for later sprints.</p>
-        <a href="/" class="back-button">Back to Interface Select</a>
+
+    <main class="cashier-shell">
+        <!-- Menu selection -->
+        <section class="cashier-menu">
+            <h1>Menu</h1>
+
+            <input type="search" id="cashier-search"
+                   placeholder="Search drinks..." aria-label="Search drinks">
+
+            <div class="cashier-filters">
+                <button type="button" class="filter-button"
+                        data-category="All" aria-pressed="true">All</button>
+
+                <% for (const category of categories) { %>
+                    <button type="button" class="filter-button"
+                            data-category="<%= category %>" aria-pressed="false">
+                        <%= category %>
+                    </button>
+                <% } %>
+            </div>
+
+            <div class="cashier-grid">
+                <% for (const item of menuitems) { %>
+                    <button type="button" class="cashier-drink"
+                            data-id="<%= item.id %>"
+                            data-name="<%= item.name %>"
+                            data-price="<%= item.price %>"
+                            data-category="<%= item.category || 'Other' %>"
+                            data-modifiers="<%= item.modifiers.join(',') %>">
+                        <strong><%= item.name %></strong>
+                        <span>$<%= Number(item.price).toFixed(2) %></span>
+                    </button>
+                <% } %>
+            </div>
+
+            <p id="cashier-empty" hidden>No matching drinks found.</p>
+        </section>
+
+        <!-- Current order -->
+        <section class="cashier-order">
+            <div class="cashier-order-header">
+                <h2>Current Order</h2>
+                <span id="cashier-count">0 items</span>
+            </div>
+
+            <div id="cashier-items"></div>
+
+            <div class="cashier-totals">
+                <div>
+                    <span>Subtotal</span>
+                    <strong>$<span id="cashier-subtotal">0.00</span></strong>
+                </div>
+
+                <div>
+                    <span>Tax</span>
+                    <strong>$<span id="cashier-tax">0.00</span></strong>
+                </div>
+
+                <div class="cashier-grand-total">
+                    <span>Total</span>
+                    <strong>$<span id="cashier-total">0.00</span></strong>
+                </div>
+            </div>
+
+            <div class="cashier-order-actions">
+                <button type="button" id="submit-order"
+                        class="button button-light" disabled>Submit Order</button>
+
+                <button type="button" id="clear-order"
+                        class="button" disabled>Clear Order</button>
+            </div>
+
+            <p id="cashier-status" role="status"></p>
+        </section>
     </main>
+
+    <!-- Drink customization -->
+    <dialog id="customize-dialog" class="customize-dialog"
+            aria-labelledby="customize-title">
+        <form id="customize-form">
+            <button type="button" id="close-customize"
+                    aria-label="Close customization">&times;</button>
+
+            <div class="customize-header">
+                <h2 id="customize-title"></h2>
+            </div>
+
+            <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
+                <div class="modifier-row">
+                    <strong><%= mod %></strong>
+                    <div class="modifier-options" data-modifier="<%= mod %>"
+                         role="radiogroup" aria-label="<%= mod %>"></div>
+                </div>
+            <% } %>
+
+            <button type="submit"
+                    class="button button-light customize-submit">
+                Save Customizations
+            </button>
+        </form>
+    </dialog>
 </body>
 </html>
