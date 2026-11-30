@@ -12,7 +12,8 @@ function filterMenu() {
 
     for (const card of drinkCards) {
         const matchesCategory = selectedCategory === "All" || card.dataset.category === selectedCategory;
-        const matchesName = card.dataset.name.includes(search);
+        const displayedName = card.querySelector("h3").textContent.toLowerCase();
+        const matchesName = card.dataset.name.includes(search) || displayedName.includes(search);
         card.hidden = !(matchesCategory && matchesName);
 
         if (!card.hidden) {

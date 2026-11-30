@@ -165,6 +165,131 @@ app.get("/customer", async (req, res) => {
     }
 });
 
+/* Machine Translation */
+app.post("/api/translate", async (req, res) => {
+    const { texts, language } = req.body;
+    const languages = ["ES", "FR", "ZH-HANS"];
+
+    if (!Array.isArray(texts) || texts.length === 0 || texts.length > 50 ||
+        !languages.includes(language) ||
+        texts.some(text => typeof text !== "string" || text.length > 1000)) {
+        return res.status(400).json({ error: "Invalid translation request." });
+    }
+
+    try {
+        const response = await fetch("https://api-free.deepl.com/v2/translate", {
+            method: "POST",
+            headers: {
+                "Authorization": "DeepL-Auth-Key " + process.env.DEEPL_API_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: texts,
+                source_lang: "EN",
+                target_lang: language
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("DeepL request failed: " + response.status);
+        }
+
+        const data = await response.json();
+        res.json(data.translations.map(translation => translation.text));
+    } catch (error) {
+        console.error("Translation error:", error);
+        res.status(500).json({ error: "Translation is temporarily unavailable." });
+    }
+});
+
+/* Personal Assistant */
+app.post("/api/assistant", async (req, res) => {
+    const { message, language } = req.body;
+
+    if (typeof message !== "string" || message.trim() === "" || message.length > 500) {
+        return res.status(400).json({ error: "Invalid message." });
+    }
+
+    try {
+        const menuitems = await getAvailableMenuItems();
+
+        const menu = menuitems.map(item =>
+            `${item.name} - ${item.category} - $${Number(item.price).toFixed(2)}`
+        ).join("\n");
+
+        const instructions = `
+            You are the customer assistant for ${vendorName}, a bubble tea shop.
+
+            Help customers choose drinks, answer menu questions,
+            and explain how to place an order.
+
+            Only recommend available drinks from the menu below.
+            Do not invent drinks, prices, ingredients or allergen information.
+            Keep responses short and friendly.
+            Use plain text without Markdown.
+            Respond in the selected language: ${language}.
+
+            Customers can customize sweetness, ice, boba and milk.
+            Each customization has Light, Regular and Extra options.
+
+            To order, customers add drinks to their cart,
+            select View Cart, and then select Place Order.
+
+            You cannot submit orders or modify the cart yourself.
+
+            Available menu:
+            ${menu}
+        `;
+
+        const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "x-goog-api-key": process.env.GEMINI_API_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                system_instruction: {
+                    parts: [{ text: instructions }]
+                },
+                contents: [{
+                    parts: [{ text: message }]
+                }],
+                generationConfig: {
+                    maxOutputTokens: 500
+                }
+            })
+        });
+
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(error);
+        }
+
+        const data = await response.json();
+
+        if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+            throw new Error("No assistant response received.");
+        }
+
+        const reply = data.candidates[0].content.parts
+            .filter(part => part.text && !part.thought)
+            .map(part => part.text)
+            .join("\n");
+
+        if (!reply.trim()) {
+            throw new Error("Empty assistant response.");
+        }
+
+        res.json({ reply: reply });
+    } catch (error) {
+        console.error("Assistant error:", error);
+        res.status(500).json({ error: "The assistant is temporarily unavailable." });
+    }
+});
+
 /* Daily Boba Spin */
 app.get("/api/spin/status", async (req, res) => {
     if (!req.isAuthenticated()) {
