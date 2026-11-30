@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/weather.js" defer></script>
     <script src="/js/kiosk.js" defer></script>
+    <script src="/js/translation.js" defer></script>
 </head>
 <body class="customer-page">
     <%- include("header") %>
@@ -35,7 +36,20 @@
                         </div>
 
                         <label>High Contrast <input type="checkbox" id="contrast-toggle"></label>
+
                         <label>Reduce Motion <input type="checkbox" id="motion-toggle"></label>
+
+                        <label for="language-select">
+                            Language
+                            <select id="language-select" translate="no">
+                                <option value="EN">English</option>
+                                <option value="ES">Español</option>
+                                <option value="FR">Français</option>
+                                <option value="ZH-HANS">中文</option>
+                            </select>
+                        </label>
+
+                        <p id="translation-status" role="status" translate="no"></p>
 
                         <div class="panel-actions">
                             <button type="button" id="reset-accessibility" class="button button-light">Reset</button>
@@ -56,7 +70,7 @@
         <section class="hero" aria-labelledby="welcome-title">
             <div>
                 <p class="eyebrow">Freshly brewed. Made for you.</p>
-                <h1 id="welcome-title">Pearl Theory</h1>
+                <h1 id="welcome-title" translate="no"><%= vendorName %></h1>
                 <p>Browse our teas and discover a drink that fits your day.</p>
             </div>
             <div class="hero-bubble" aria-hidden="true">🧋</div>

@@ -415,6 +415,24 @@ button {
     accent-color: var(--accent);
 }
 
+#language-select {
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+#translation-status {
+    font-size: 0.9em;
+    color: var(--muted);
+    margin: 0 0 10px;
+}
+
+#translation-status:empty { display: none; }
+
 .panel-actions .button {
     flex: 1;
 }

@@ -165,6 +165,43 @@ app.get("/customer", async (req, res) => {
     }
 });
 
+/* Machine Translation */
+app.post("/api/translate", async (req, res) => {
+    const { texts, language } = req.body;
+    const languages = ["ES", "FR", "ZH-HANS"];
+
+    if (!Array.isArray(texts) || texts.length === 0 || texts.length > 50 ||
+        !languages.includes(language) ||
+        texts.some(text => typeof text !== "string" || text.length > 1000)) {
+        return res.status(400).json({ error: "Invalid translation request." });
+    }
+
+    try {
+        const response = await fetch("https://api-free.deepl.com/v2/translate", {
+            method: "POST",
+            headers: {
+                "Authorization": "DeepL-Auth-Key " + process.env.DEEPL_API_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: texts,
+                source_lang: "EN",
+                target_lang: language
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("DeepL request failed: " + response.status);
+        }
+
+        const data = await response.json();
+        res.json(data.translations.map(translation => translation.text));
+    } catch (error) {
+        console.error("Translation error:", error);
+        res.status(500).json({ error: "Translation is temporarily unavailable." });
+    }
+});
+
 /* Daily Boba Spin */
 app.get("/api/spin/status", async (req, res) => {
     if (!req.isAuthenticated()) {
