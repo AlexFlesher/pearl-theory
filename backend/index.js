@@ -798,16 +798,16 @@ async function getSalesReport(start, end) {
 
 async function getDailySales(start, end) {
     const result = await pool.query(`
-        SELECT TO_CHAR(localTime::date, 'MM/DD/YYYY') AS day,
+        SELECT TO_CHAR(sale_time::date, 'MM/DD/YYYY') AS day,
                SUM(totalPrice) AS total
         FROM (
-            SELECT timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago' AS localTime,
+            SELECT timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago' AS sale_time,
                    totalPrice
             FROM Orders
         ) AS sales
-        WHERE localTime::date BETWEEN $1::date AND $2::date
-        GROUP BY localTime::date
-        ORDER BY localTime::date
+        WHERE sale_time::date BETWEEN $1::date AND $2::date
+        GROUP BY sale_time::date
+        ORDER BY sale_time::date
     `, [start, end]);
 
     return result.rows;
