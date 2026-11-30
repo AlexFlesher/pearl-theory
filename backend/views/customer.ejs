@@ -124,6 +124,7 @@
                             <h3><%= item.name %></h3>
                             <button type="button" class="button button-light add-to-cart"
                                     data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>"
+                                    data-modifiers="<%= item.modifiers.join(',') %>"
                                     aria-label="Add <%= item.name %> to cart for $<%= Number(item.price).toFixed(2) %>">
                                 <span class="cart-text">Add to Cart</span>
                                 <span class="cart-price">$<%= Number(item.price).toFixed(2) %></span>
@@ -194,15 +195,8 @@
             <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
                 <div class="modifier-row">
                     <strong><%= mod %></strong>
-                    <div class="modifier-options" role="radiogroup" aria-label="<%= mod %>">
-                        <% for (const level of ["Light", "Regular", "Extra"]) { %>
-                            <label>
-                                <input type="radio" name="<%= mod %>" value="<%= level %>"
-                                       <% if (level === "Regular") { %>checked<% } %>>
-                                <span><%= level %></span>
-                            </label>
-                        <% } %>
-                    </div>
+                    <div class="modifier-options" data-modifier="<%= mod %>"
+                        role="radiogroup" aria-label="<%= mod %>"></div>
                 </div>
             <% } %>
 
