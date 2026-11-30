@@ -28,6 +28,7 @@ const menuDialog = document.getElementById("menu-dialog");
 const menuForm = document.getElementById("menu-form");
 const menuName = document.getElementById("menu-name");
 const menuCategory = document.getElementById("menu-category");
+const newCategory = document.getElementById("new-category");
 const menuPrice = document.getElementById("menu-price");
 const menuAvailable = document.getElementById("menu-available");
 const menuStatus = document.getElementById("menu-status");
@@ -35,6 +36,19 @@ const saveMenu = document.getElementById("save-menu");
 const recipeInputs = document.querySelectorAll(".recipe-amount");
 
 let editingItemId = null;
+
+function updateCategoryInput() {
+    const creatingCategory = menuCategory.value === "__new__";
+
+    newCategory.hidden = !creatingCategory;
+    newCategory.required = creatingCategory;
+
+    if (!creatingCategory) {
+        newCategory.value = "";
+    }
+}
+
+menuCategory.addEventListener("change", updateCategoryInput);
 
 function openMenuDialog(item, recipe) {
     menuForm.reset();
@@ -64,6 +78,7 @@ function openMenuDialog(item, recipe) {
         }
     }
 
+    updateCategoryInput();
     menuDialog.showModal();
 }
 
@@ -80,12 +95,55 @@ for (const button of document.querySelectorAll(".edit-menu-item")) {
     });
 }
 
+/* Remove menu items */
+for (const button of document.querySelectorAll(".remove-menu-item")) {
+    button.addEventListener("click", async function () {
+        if (!confirm(`Remove ${button.dataset.name} from the menu?`)) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/api/manager/menu/remove", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: Number(button.dataset.id)
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error);
+            }
+
+            window.location.reload();
+        } catch (error) {
+            alert(error.message);
+            button.disabled = false;
+        }
+    });
+}
+
 document.getElementById("cancel-menu").addEventListener("click", function () {
     menuDialog.close();
 });
 
 menuForm.addEventListener("submit", async function (event) {
     event.preventDefault();
+
+    let category = menuCategory.value;
+
+    if (category === "__new__") {
+        category = newCategory.value.trim();
+    }
+
+    if (category === "") {
+        menuStatus.textContent = "Please enter a category.";
+        return;
+    }
 
     const ingredients = [];
 
@@ -115,7 +173,7 @@ menuForm.addEventListener("submit", async function (event) {
             body: JSON.stringify({
                 id: editingItemId,
                 name: menuName.value,
-                category: menuCategory.value,
+                category: category,
                 price: Number(menuPrice.value),
                 available: menuAvailable.checked,
                 ingredients: ingredients

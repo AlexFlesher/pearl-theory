@@ -938,6 +938,32 @@ app.post("/api/manager/menu", async (req, res) => {
     }
 });
 
+/* Remove menu item */
+app.post("/api/manager/menu/remove", async (req, res) => {
+    const { id } = req.body;
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: "Invalid menu item." });
+    }
+
+    try {
+        const result = await pool.query(`
+            UPDATE MenuItem
+            SET availabilityStatus = false
+            WHERE itemId = $1
+        `, [id]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: "Menu item not found." });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error("Menu removal error:", error);
+        res.status(500).json({ error: "Could not remove menu item." });
+    }
+});
+
 /* Manager inventory management */
 app.post("/api/manager/inventory", async (req, res) => {
     const { id, amount } = req.body;

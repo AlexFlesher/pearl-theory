@@ -1246,7 +1246,7 @@ button {
     margin-bottom: 15px;
 }
 
-.manager-section-header h2 { margin: 0; }
+.manager-section-header .search-label { margin: 0; }
 
 .manager-dialog {
     width: 550px;
@@ -1268,13 +1268,17 @@ button {
     gap: 10px;
 }
 
-.manager-dialog input:not([type="checkbox"]) {
+.manager-dialog input:not([type="checkbox"]),
+.manager-dialog select {
     padding: 10px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
     color: var(--ink);
+    font: inherit;
 }
+
+.manager-dialog select { cursor: pointer; }
 
 .manager-dialog h3, .manager-dialog p { margin: 5px 0; }
 
@@ -1308,6 +1312,48 @@ button {
 #menu-status:empty { display: none; }
 
 #save-menu:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.manager-table:has(.table-actions) th:last-child,
+.manager-table:has(.table-actions) td:last-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+}
+
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.action-button svg {
+    width: 100%;
+    height: 100%;
+}
+
+.action-button:hover { background: var(--art); }
+
+.remove-menu-item { color: #c0392b; }
+
+.action-button:disabled {
     opacity: 0.5;
     cursor: default;
 }
