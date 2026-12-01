@@ -851,9 +851,10 @@ app.get("/manager", requireLogin, async (req, res) => {
 
 /* Manager menu management */
 app.post("/api/manager/menu", async (req, res) => {
-    const { id, name, category, price, available, ingredients } = req.body;
+    const { id, name, category, price, available, ingredients } = req.body || {};
 
-    if (typeof name !== "string" || !name.trim() || name.length > 100 ||
+    if ((id !== null && (!Number.isInteger(id) || id <= 0)) ||
+        typeof name !== "string" || !name.trim() || name.length > 100 ||
         typeof category !== "string" || !category.trim() || category.length > 50 ||
         !Number.isFinite(price) || price <= 0 || price > 99999999.99 ||
         typeof available !== "boolean" ||
@@ -861,12 +862,17 @@ app.post("/api/manager/menu", async (req, res) => {
         return res.status(400).json({ error: "Please enter valid menu information and ingredients." });
     }
 
+    const ingredientIds = new Set();
+
     for (const ingredient of ingredients) {
-        if (!Number.isInteger(ingredient.id) || ingredient.id <= 0 ||
+        if (!ingredient || typeof ingredient !== "object" || Array.isArray(ingredient) ||
+            !Number.isInteger(ingredient.id) || ingredient.id <= 0 || ingredientIds.has(ingredient.id) ||
             !Number.isFinite(ingredient.amount) || ingredient.amount < 0.01 ||
             ingredient.amount > 99999999.99) {
             return res.status(400).json({ error: "Invalid ingredient quantity." });
         }
+
+        ingredientIds.add(ingredient.id);
     }
 
     let client;
