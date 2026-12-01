@@ -17,7 +17,6 @@ document.getElementById("close-assistant").addEventListener("click", function ()
 
 function addAssistantMessage(message, className) {
     const paragraph = document.createElement("p");
-
     paragraph.className = className;
     paragraph.textContent = message;
     paragraph.setAttribute("translate", "no");
@@ -30,13 +29,11 @@ assistantForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const message = assistantInput.value.trim();
-
     if (message === "" || assistantSend.disabled) {
         return;
     }
 
     addAssistantMessage(message, "assistant-user");
-
     assistantInput.value = "";
     assistantSend.disabled = true;
     assistantStatus.textContent = "Thinking...";
@@ -46,7 +43,7 @@ assistantForm.addEventListener("submit", async function (event) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                message: message,
+                message,
                 language: document.getElementById("language-select").value
             })
         });
@@ -59,11 +56,10 @@ assistantForm.addEventListener("submit", async function (event) {
 
         addAssistantMessage(data.reply, "assistant-reply");
         assistantStatus.textContent = "";
-    } catch (error) {
+    } catch {
         assistantStatus.textContent = "The assistant is temporarily unavailable.";
     } finally {
         assistantSend.disabled = false;
-
         if (assistantDialog.open) {
             assistantInput.focus();
         }

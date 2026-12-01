@@ -63,13 +63,8 @@ passport.use(new GoogleStrategy({
     done(null, { id: profile.id, firstName, email, photo });
 }));
 
-passport.serializeUser(function (user, done) {
-    done(null, user);
-});
-
-passport.deserializeUser(function (user, done) {
-    done(null, user);
-});
+passport.serializeUser((user, done) => done(null, user));
+passport.deserializeUser((user, done) => done(null, user));
 
 app.use(passport.initialize());
 app.use(passport.session());
@@ -133,9 +128,7 @@ app.post("/logout", (req, res, next) => {
 app.use(["/api/manager", "/api/cashier", "/api/kitchen"], requireLogin);
 
 /* Render health check */
-app.get("/health", (req, res) => {
-    res.status(200).send("OK");
-});
+app.get("/health", (req, res) => res.status(200).send("OK"));
 
 /* Portal Hub */
 app.get("/", (req, res) => {
@@ -143,7 +136,7 @@ app.get("/", (req, res) => {
     res.render("portal", { vendorName });
 });
 
-/* Customer Kiosk */
+/* Shared ordering menu */
 async function getAvailableMenuItems() {
     const result = await pool.query(`
         SELECT itemId AS id, itemName AS name, price, category
@@ -154,7 +147,6 @@ async function getAvailableMenuItems() {
     return result.rows;
 }
 
-/* Shared ordering menu */
 async function getOrderingMenu() {
     const menuitems = await getAvailableMenuItems();
 
@@ -184,17 +176,18 @@ async function getOrderingMenu() {
     return menuitems;
 }
 
-app.get("/customer", async (req, res) => {
+async function renderOrderingMenu(res, view, label) {
     try {
         const menuitems = await getOrderingMenu();
         const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
-
-        res.render("customer", { vendorName, menuitems, categories });
+        res.render(view, { vendorName, menuitems, categories });
     } catch (error) {
-        console.error("Customer menu error:", error);
+        console.error(label + " menu error:", error);
         res.status(500).send("Menu is temporarily unavailable.");
     }
-});
+}
+
+app.get("/customer", (req, res) => renderOrderingMenu(res, "customer", "Customer"));
 
 /* Machine Translation */
 app.post("/api/translate", async (req, res) => {
@@ -297,8 +290,7 @@ app.post("/api/assistant", async (req, res) => {
         });
 
         if (!response.ok) {
-            const error = await response.text();
-            throw new Error(error);
+            throw new Error(await response.text());
         }
 
         const data = await response.json();
@@ -316,7 +308,7 @@ app.post("/api/assistant", async (req, res) => {
             throw new Error("Empty assistant response.");
         }
 
-        res.json({ reply: reply });
+        res.json({ reply });
     } catch (error) {
         console.error("Assistant error:", error);
         res.status(500).json({ error: "The assistant is temporarily unavailable." });
@@ -341,12 +333,8 @@ app.get("/api/spin/status", async (req, res) => {
             return res.json({ canSpin: true });
         }
 
-        res.json({
-            canSpin: false,
-            discount: result.rows[0].discount,
-            code: result.rows[0].code,
-            redeemed: result.rows[0].redeemed
-        });
+        const { discount, code, redeemed } = result.rows[0];
+        res.json({ canSpin: false, discount, code, redeemed });
     } catch (error) {
         console.error("Spin status error:", error);
         res.status(500).json({ error: "Could not check spin status." });
@@ -384,10 +372,7 @@ app.post("/api/spin", async (req, res) => {
             return res.status(409).json({ error: "You have already spun today." });
         }
 
-        res.json({
-            discount: result.rows[0].discount,
-            code: result.rows[0].code
-        });
+        res.json(result.rows[0]);
     } catch (error) {
         console.error("Daily spin error:", error);
         res.status(500).json({ error: "Could not spin the wheel." });
@@ -432,23 +417,19 @@ function getIngredientMultiplier(name, choice) {
 }
 
 /* Shared checkout and inventory updates */
-app.post("/api/orders", (req, res) => {
-    submitOrder(req, res, "Kiosk");
-});
+app.post("/api/orders", (req, res) => submitOrder(req, res, "Kiosk"));
 
-app.post("/api/cashier/orders", requireLogin, (req, res) => {
-    submitOrder(req, res, "Cashier");
-});
+app.post("/api/cashier/orders", (req, res) => submitOrder(req, res, "Cashier"));
 
 async function submitOrder(req, res, orderSource) {
-    const items = req.body && req.body.items;
+    const { items, discountCode: rawDiscountCode } = req.body || {};
     let discountCode = "";
 
-    if (req.body && req.body.discountCode !== undefined) {
-        if (typeof req.body.discountCode !== "string") {
+    if (rawDiscountCode !== undefined) {
+        if (typeof rawDiscountCode !== "string") {
             return res.status(400).json({ error: "Invalid discount code." });
         }
-        discountCode = req.body.discountCode.trim().toUpperCase();
+        discountCode = rawDiscountCode.trim().toUpperCase();
         if (discountCode.length > 50) {
             return res.status(400).json({ error: "Invalid discount code." });
         }
@@ -660,21 +641,9 @@ async function submitOrder(req, res, orderSource) {
 }
 
 /* Cashier and Kitchen pages */
-app.get("/cashier", requireLogin, async (req, res) => {
-    try {
-        const menuitems = await getOrderingMenu();
-        const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
+app.get("/cashier", requireLogin, (req, res) => renderOrderingMenu(res, "cashier", "Cashier"));
 
-        res.render("cashier", { vendorName, menuitems, categories });
-    } catch (error) {
-        console.error("Cashier menu error:", error);
-        res.status(500).send("Menu is temporarily unavailable.");
-    }
-});
-
-app.get("/kitchen", requireLogin, (req, res) => {
-    res.render("kitchen", { vendorName });
-});
+app.get("/kitchen", requireLogin, (req, res) => res.render("kitchen", { vendorName }));
 
 /* Kitchen orders */
 app.get("/api/kitchen/orders", async (req, res) => {
@@ -698,12 +667,7 @@ app.get("/api/kitchen/orders", async (req, res) => {
             let order = orders.find(order => order.id === row.id);
 
             if (!order) {
-                order = {
-                    id: row.id,
-                    time: row.time,
-                    items: []
-                };
-
+                order = { id: row.id, time: row.time, items: [] };
                 orders.push(order);
             }
 
@@ -778,7 +742,6 @@ async function getRecentOrders() {
         ORDER BY o.timestamp DESC
         LIMIT $1
     `, [recentOrderLimit]);
-
     return result.rows;
 }
 
@@ -792,7 +755,6 @@ async function getSalesReport(start, end) {
         WHERE (timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'America/Chicago')::date
               BETWEEN $1::date AND $2::date
     `, [start, end]);
-
     return result.rows[0];
 }
 
@@ -809,7 +771,6 @@ async function getDailySales(start, end) {
         GROUP BY sale_time::date
         ORDER BY sale_time::date
     `, [start, end]);
-
     return result.rows;
 }
 
@@ -826,7 +787,6 @@ async function getProductSales(start, end) {
         GROUP BY m.itemId, m.itemName
         ORDER BY quantity DESC
     `, [start, end]);
-
     return result.rows;
 }
 
@@ -910,7 +870,6 @@ app.post("/api/manager/menu", async (req, res) => {
     }
 
     let client;
-
     try {
         client = await pool.connect();
         await client.query("BEGIN");

@@ -16,11 +16,7 @@ function getTranslatableNodes() {
         const node = walker.currentNode;
         const parent = node.parentElement;
 
-        if (!parent || parent.closest("script, style, svg, .profile-menu, [translate='no']")) {
-            continue;
-        }
-
-        if (node.nodeValue.trim() !== "") {
+        if (parent && !parent.closest("script, style, svg, .profile-menu, [translate='no']") && node.nodeValue.trim() !== "") {
             nodes.push(node);
         }
     }
@@ -66,12 +62,8 @@ async function translatePage() {
 
             const text = saved.original.trim();
 
-            if (language !== "EN" && /\p{L}/u.test(text)) {
-                const key = language + ":" + text;
-
-                if (!translationCache.has(key)) {
-                    missing.add(text);
-                }
+            if (language !== "EN" && /\p{L}/u.test(text) && !translationCache.has(language + ":" + text)) {
+                missing.add(text);
             }
         }
 
@@ -88,10 +80,7 @@ async function translatePage() {
             const response = await fetch("/api/translate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    texts: batch,
-                    language: language
-                })
+                body: JSON.stringify({ texts: batch, language })
             });
 
             if (!response.ok) {

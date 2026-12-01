@@ -1,4 +1,4 @@
-/* Kitchen orders */
+/* Kitchen order display */
 const kitchenOrders = document.getElementById("kitchen-orders");
 const kitchenCount = document.getElementById("kitchen-count");
 const kitchenEmpty = document.getElementById("kitchen-empty");
@@ -7,10 +7,8 @@ const kitchenStatus = document.getElementById("kitchen-status");
 let updating = false;
 let previousOrders = "";
 
-/* Display active orders */
 function displayOrders(orders) {
     kitchenOrders.replaceChildren();
-
     kitchenCount.textContent = orders.length + " active orders";
     kitchenEmpty.hidden = orders.length !== 0;
 
@@ -58,10 +56,7 @@ function displayOrders(orders) {
         button.type = "button";
         button.className = "button button-light kitchen-complete";
         button.textContent = "Complete Order";
-
-        button.addEventListener("click", function () {
-            completeOrder(order.id, button);
-        });
+        button.addEventListener("click", () => completeOrder(order.id, button));
 
         card.append(header, items, button);
         kitchenOrders.appendChild(card);
@@ -125,7 +120,7 @@ async function completeOrder(id, button) {
         const response = await fetch("/api/kitchen/complete", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: id })
+            body: JSON.stringify({ id })
         });
 
         const data = await response.json();
@@ -145,6 +140,6 @@ async function completeOrder(id, button) {
     await loadOrders();
 }
 
-/* Automatically check for new orders */
+/* Initial load and polling */
 loadOrders();
 setInterval(loadOrders, 2000);

@@ -143,9 +143,7 @@ function showQuizResults() {
         matches.push({ card, score, reasons });
     }
 
-    matches.sort(function (a, b) {
-        return b.score - a.score;
-    });
+    matches.sort((a, b) => b.score - a.score);
 
     if (matches.length === 0) {
         results.textContent = "No drinks are available right now.";
@@ -160,11 +158,7 @@ function showQuizResults() {
         name.textContent = `${drinkButton.dataset.name} - $${Number(drinkButton.dataset.price).toFixed(2)}`;
 
         const explanation = document.createElement("p");
-        explanation.textContent = match.reasons.join(" · ");
-        
-        if (match.reasons.length === 0) {
-            explanation.textContent = "Another drink to explore.";
-        }
+        explanation.textContent = match.reasons.join(" · ") || "Another drink to explore.";
 
         entry.append(name, explanation);
         results.appendChild(entry);
@@ -184,9 +178,7 @@ document.getElementById("quiz-button").addEventListener("click", function () {
     quizDialog.showModal();
 });
 
-document.getElementById("close-quiz").addEventListener("click", function () {
-    quizDialog.close();
-});
+document.getElementById("close-quiz").addEventListener("click", () => quizDialog.close());
 
 document.getElementById("quiz-back").addEventListener("click", function () {
     if (quizStep > 0) {
@@ -225,7 +217,7 @@ let cart = [];
 
 try {
     cart = JSON.parse(localStorage.getItem("cart")) || [];
-} catch (error) {
+} catch {
     cart = [];
 }
 
@@ -251,43 +243,7 @@ function addDrink(button, choice = "") {
 }
 
 for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
-    button.addEventListener("click", function () {
-        addDrink(button);
-    });
-}
-
-function displayCustomizationOptions(button) {
-    const modifiers = button.dataset.modifiers.split(",");
-
-    for (const group of customizeForm.querySelectorAll(".modifier-options")) {
-        const modifier = group.dataset.modifier;
-        let levels = ["None", "Add"];
-        let defaultLevel = "None";
-
-        if (modifiers.includes(modifier)) {
-            levels = ["Light", "Regular", "Extra"];
-            defaultLevel = "Regular";
-        }
-
-        group.innerHTML = "";
-
-        for (const level of levels) {
-            const label = document.createElement("label");
-            const input = document.createElement("input");
-            const span = document.createElement("span");
-
-            input.type = "radio";
-            input.name = modifier;
-            input.value = level;
-            input.checked = level === defaultLevel;
-
-            span.textContent = level;
-
-            label.appendChild(input);
-            label.appendChild(span);
-            group.appendChild(label);
-        }
-    }
+    button.addEventListener("click", () => addDrink(button));
 }
 
 function openCustomization(button, index) {
@@ -320,9 +276,7 @@ for (const button of document.querySelectorAll(".customize-button")) {
     });
 }
 
-document.getElementById("close-customize").addEventListener("click", function () {
-    customizeDialog.close();
-});
+document.getElementById("close-customize").addEventListener("click", () => customizeDialog.close());
 
 customizeDialog.addEventListener("close", function () {
     editingIndex = -1;
@@ -331,7 +285,7 @@ customizeDialog.addEventListener("close", function () {
 customizeForm.addEventListener("submit", function (event) {
     event.preventDefault();
     const choice = getCustomizationChoice(customizeForm);
-    
+
     if (editingIndex >= 0) {
         cart[editingIndex].choice = choice;
         saveCart();
@@ -399,9 +353,7 @@ function displayCart() {
         decrease.className = "decrease";
         decrease.textContent = "−";
         decrease.setAttribute("aria-label", `Remove one ${drink.name}`);
-        decrease.addEventListener("click", function () {
-            changeQuantity(i, -1);
-        });
+        decrease.addEventListener("click", () => changeQuantity(i, -1));
 
         const quantity = document.createElement("span");
         quantity.textContent = `Qty: ${drink.quantity}`;
@@ -411,9 +363,7 @@ function displayCart() {
         increase.className = "increase";
         increase.textContent = "+";
         increase.setAttribute("aria-label", `Add one ${drink.name}`);
-        increase.addEventListener("click", function () {
-            changeQuantity(i, 1);
-        });
+        increase.addEventListener("click", () => changeQuantity(i, 1));
 
         row.append(name, edit, decrease, quantity, increase);
         cartItems.appendChild(row);
@@ -445,17 +395,11 @@ function showSection(section) {
     }
 }
 
-document.getElementById("cart-button").addEventListener("click", function () {
-    showSection(cartSection);
-});
+document.getElementById("cart-button").addEventListener("click", () => showSection(cartSection));
 
-document.getElementById("back-button").addEventListener("click", function () {
-    showSection(menuSection);
-});
+document.getElementById("back-button").addEventListener("click", () => showSection(menuSection));
 
-document.getElementById("new-order-button").addEventListener("click", function () {
-    showSection(menuSection);
-});
+document.getElementById("new-order-button").addEventListener("click", () => showSection(menuSection));
 
 /* Discounts and sales tax */
 const discountInput = document.getElementById("discount-code");
@@ -545,14 +489,11 @@ document.getElementById("checkout-button").addEventListener("click", async funct
     checkoutButton.textContent = "Placing Order...";
     orderError.textContent = "";
 
-    const items = [];
-    for (const drink of cart) {
-        items.push({
-            id: Number(drink.id),
-            quantity: drink.quantity,
-            choice: drink.choice || ""
-        });
-    }
+    const items = cart.map(drink => ({
+        id: Number(drink.id),
+        quantity: drink.quantity,
+        choice: drink.choice || ""
+    }));
 
     try {
         const response = await fetch("/api/orders", {
@@ -651,9 +592,7 @@ document.getElementById("daily-spin-button").addEventListener("click", function 
     checkDailySpin();
 });
 
-document.getElementById("close-spin").addEventListener("click", function () {
-    spinDialog.close();
-});
+document.getElementById("close-spin").addEventListener("click", () => spinDialog.close());
 
 spinGo.addEventListener("click", async function () {
     spinGo.disabled = true;
@@ -722,18 +661,13 @@ document.getElementById("copy-spin-code").addEventListener("click", async functi
         await navigator.clipboard.writeText(code);
 
         spinCode.value = "Discount code copied!";
-
-        setTimeout(function () {
-            spinCode.value = code;
-        }, 2000);
-
-    } catch (error) {
+    } catch {
         spinCode.value = "Could not copy code.";
-
-        setTimeout(function () {
-            spinCode.value = code;
-        }, 2000);
     }
+
+    setTimeout(function () {
+        spinCode.value = code;
+    }, 2000);
 });
 
 /* Accessibility settings */

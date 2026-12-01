@@ -73,9 +73,7 @@ function openMenuDialog(item, recipe) {
         menuAvailable.checked = item.available;
 
         for (const ingredient of recipe) {
-            const input = document.querySelector(
-                `.recipe-amount[data-id="${ingredient.ingredient}"]`
-            );
+            const input = document.querySelector(`.recipe-amount[data-id="${ingredient.ingredient}"]`);
 
             if (input) {
                 input.value = ingredient.amount;
@@ -87,9 +85,7 @@ function openMenuDialog(item, recipe) {
     menuDialog.showModal();
 }
 
-document.getElementById("add-menu-item").addEventListener("click", function () {
-    openMenuDialog(null, []);
-});
+document.getElementById("add-menu-item").addEventListener("click", () => openMenuDialog(null, []));
 
 for (const button of document.querySelectorAll(".edit-menu-item")) {
     button.addEventListener("click", function () {
@@ -100,7 +96,6 @@ for (const button of document.querySelectorAll(".edit-menu-item")) {
     });
 }
 
-/* Remove menu items */
 for (const button of document.querySelectorAll(".remove-menu-item")) {
     button.addEventListener("click", async function () {
         if (!confirm(`Remove ${button.dataset.name} from the menu?`)) {
@@ -113,9 +108,7 @@ for (const button of document.querySelectorAll(".remove-menu-item")) {
             const response = await fetch("/api/manager/menu/remove", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    id: Number(button.dataset.id)
-                })
+                body: JSON.stringify({ id: Number(button.dataset.id) })
             });
 
             const data = await response.json();
@@ -132,9 +125,7 @@ for (const button of document.querySelectorAll(".remove-menu-item")) {
     });
 }
 
-document.getElementById("cancel-menu").addEventListener("click", function () {
-    menuDialog.close();
-});
+document.getElementById("cancel-menu").addEventListener("click", () => menuDialog.close());
 
 menuForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -158,7 +149,7 @@ menuForm.addEventListener("submit", async function (event) {
         if (amount > 0) {
             ingredients.push({
                 id: Number(input.dataset.id),
-                amount: amount
+                amount
             });
         }
     }
@@ -178,10 +169,10 @@ menuForm.addEventListener("submit", async function (event) {
             body: JSON.stringify({
                 id: editingItemId,
                 name: menuName.value,
-                category: category,
+                category,
                 price: Number(menuPrice.value),
                 available: menuAvailable.checked,
-                ingredients: ingredients
+                ingredients
             })
         });
 
@@ -221,9 +212,7 @@ for (const button of document.querySelectorAll(".restock-button")) {
     });
 }
 
-document.getElementById("cancel-restock").addEventListener("click", function () {
-    restockDialog.close();
-});
+document.getElementById("cancel-restock").addEventListener("click", () => restockDialog.close());
 
 restockForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -254,7 +243,6 @@ restockForm.addEventListener("submit", async function (event) {
     }
 });
 
-/* Restock all ingredients */
 const restockAll = document.getElementById("restock-all");
 
 restockAll.addEventListener("click", async function () {
@@ -265,9 +253,7 @@ restockAll.addEventListener("click", async function () {
     restockAll.disabled = true;
 
     try {
-        const response = await fetch("/api/manager/inventory/restock-all", {
-            method: "POST"
-        });
+        const response = await fetch("/api/manager/inventory/restock-all", { method: "POST" });
 
         const data = await response.json();
 

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Customer Kiosk | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <script src="/js/weather.js" defer></script>
-    <script src="/js/customization.js" defer></script>
-    <script src="/js/kiosk.js" defer></script>
+    <script src="/js/weather-recommendation.js" defer></script>
+    <script src="/js/drink-customization.js" defer></script>
+    <script src="/js/customer.js" defer></script>
     <script src="/js/translation.js" defer></script>
-    <script src="/js/assistant.js" defer></script>
+    <script src="/js/ai-assistant.js" defer></script>
 </head>
 <body class="customer-page">
     <%- include("header") %>
@@ -23,8 +22,7 @@
                 <button type="button" id="daily-spin-button" class="button button-light">Daily Spin</button>
 
                 <div class="accessibility-wrapper">
-                    <button type="button" id="accessibility-toggle" class="button button-light"
-                            aria-expanded="false" aria-controls="accessibility-panel">Accessibility</button>
+                    <button type="button" id="accessibility-toggle" class="button button-light" aria-expanded="false" aria-controls="accessibility-panel">Accessibility</button>
 
                     <div id="accessibility-panel" class="accessibility-panel" aria-label="Accessibility Settings" hidden>
                         <h2>Accessibility Settings</h2>
@@ -36,7 +34,6 @@
                         </div>
 
                         <label>High Contrast <input type="checkbox" id="contrast-toggle"></label>
-
                         <label>Reduce Motion <input type="checkbox" id="motion-toggle"></label>
 
                         <label for="language-select">
@@ -79,9 +76,7 @@
         <section class="weather-panel" aria-labelledby="weather-title">
             <div>
                 <h2 id="weather-title">Need a suggestion?</h2>
-                <p id="recommendation" role="status" aria-live="polite">
-                    Find your perfect drink with our quiz or weather-based suggestions!
-                </p>
+                <p id="recommendation" role="status" aria-live="polite">Find your perfect drink with our quiz or weather-based suggestions!</p>
             </div>
             <div class="suggestion-buttons">
                 <button type="button" id="quiz-button" class="button button-light">Take Drink Quiz</button>
@@ -98,9 +93,7 @@
             <div class="filters" role="group" aria-label="Filter drinks by category">
                 <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
                 <% for (const category of categories) { %>
-                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false">
-                        <%= category %>
-                    </button>
+                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
                 <% } %>
 
                 <label class="search-label" for="menu-search">
@@ -133,9 +126,7 @@
                 <% } %>
             </div>
 
-            <p id="menu-empty" class="empty-message" <% if (menuitems.length > 0) { %>hidden<% } %>>
-                No matching drinks found.
-            </p>
+            <p id="menu-empty" class="empty-message" <% if (menuitems.length > 0) { %>hidden<% } %>>No matching drinks found.</p>
         </section>
 
         <!-- Cart and checkout -->
@@ -179,7 +170,7 @@
         </footer>
     </main>
 
-    <!-- Customize drink dialog -->
+    <!-- Drink customization -->
     <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
         <form id="customize-form">
             <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
@@ -195,7 +186,7 @@
                 <div class="modifier-row">
                     <strong><%= mod %></strong>
                     <div class="modifier-options" data-modifier="<%= mod %>"
-                        role="radiogroup" aria-label="<%= mod %>"></div>
+                         role="radiogroup" aria-label="<%= mod %>"></div>
                 </div>
             <% } %>
 
@@ -206,7 +197,7 @@
         </form>
     </dialog>
 
-    <!-- Drink suggestion quiz dialog -->
+    <!-- Drink quiz -->
     <dialog id="quiz-dialog" class="quiz-dialog" aria-labelledby="quiz-title">
         <button type="button" id="close-quiz" aria-label="Close quiz">&times;</button>
         <h2 id="quiz-title">Find Your Perfect Drink</h2>
@@ -231,7 +222,7 @@
         </div>
     </dialog>
 
-    <!-- Daily Boba Spin dialog -->
+    <!-- Daily Spin -->
     <dialog id="spin-dialog" class="spin-dialog" aria-labelledby="spin-title">
         <button type="button" id="close-spin" aria-label="Close Daily Spin">&times;</button>
         <h2 id="spin-title">Daily Spin</h2>
@@ -259,9 +250,7 @@
                 </div>
             </div>
             <button type="button" id="spin-go" class="button button-light">Spin the Wheel!</button>
-            <p class="spin-odds">
-                Prize odds: 5% off (50%), 10% off (25%), 15% off (15%), 20% off (9%), 50% off (1%).
-            </p>
+            <p class="spin-odds">Prize odds: 5% off (50%), 10% off (25%), 15% off (15%), 20% off (9%), 50% off (1%).</p>
         </div>
 
         <div id="spin-result" hidden>
@@ -270,9 +259,7 @@
 
             <div class="spin-code-row">
                 <input type="text" id="spin-code" readonly>
-
-                <button type="button" id="copy-spin-code"
-                        aria-label="Copy discount code">
+                <button type="button" id="copy-spin-code" aria-label="Copy discount code">
                     <svg width="22" height="22" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2.2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -295,10 +282,9 @@
         </svg>
     </button>
 
-    <!-- Personal assistant dialog -->
+    <!-- Personal assistant -->
     <dialog id="assistant-dialog" class="assistant-dialog" aria-labelledby="assistant-title">
         <button type="button" id="close-assistant" aria-label="Close assistant">&times;</button>
-
         <h2 id="assistant-title">Pearl Theory Assistant</h2>
 
         <div id="assistant-messages" role="log" aria-live="polite">
@@ -310,15 +296,12 @@
                 placeholder="Ask about our menu..."
                 aria-label="Message the assistant"
                 maxlength="500" autocomplete="off" required>
-
             <button type="submit" id="assistant-send" class="button button-light">Send</button>
         </form>
 
         <p id="assistant-status" role="status"></p>
 
-        <p class="assistant-notice">
-            AI-generated responses may be inaccurate. Do not enter personal information.
-        </p>
+        <p class="assistant-notice">AI-generated responses may be inaccurate. Do not enter personal information.</p>
     </dialog>
 </body>
 </html>
