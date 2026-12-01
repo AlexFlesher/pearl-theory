@@ -808,12 +808,15 @@ app.get("/manager", requireLogin, async (req, res) => {
                 TO_CHAR((NOW() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS end
         `);
 
-        const start = req.query.start || dates.rows[0].start;
-        const end = req.query.end || dates.rows[0].end;
+        const start = req.query.start === undefined ? dates.rows[0].start : req.query.start;
+        const end = req.query.end === undefined ? dates.rows[0].end : req.query.end;
 
         const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+        const validDate = value => typeof value === "string" && datePattern.test(value) &&
+            !value.startsWith("0000-") && Number.isFinite(Date.parse(value)) &&
+            new Date(value).toISOString().slice(0, 10) === value;
 
-        if (!datePattern.test(start) || !datePattern.test(end) || start > end) {
+        if (!validDate(start) || !validDate(end) || start > end) {
             return res.status(400).send("Invalid report date range.");
         }
 
