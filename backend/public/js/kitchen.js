@@ -143,3 +143,14 @@ async function completeOrder(id, button) {
 /* Initial load and polling */
 loadOrders();
 setInterval(loadOrders, 2000);
+
+/* Live kitchen clock */
+function updateClock() {
+    document.getElementById("kitchen-clock").textContent =
+        new Date().toLocaleTimeString("en-US", {
+            timeZone: "America/Chicago"
+        });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
