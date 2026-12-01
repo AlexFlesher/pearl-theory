@@ -799,3 +799,11 @@ document.addEventListener("keydown", function (event) {
 filterMenu();
 applySettings();
 displayCart();
+
+/* Back to top button */
+document.getElementById("back-to-top").addEventListener("click", function () {
+    window.scrollTo({
+        top: 0,
+        behavior: "instant"
+    });
+});

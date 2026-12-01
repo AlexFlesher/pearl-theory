@@ -1457,3 +1457,22 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     color: var(--muted);
     margin-bottom: 0;
 }
+
+/* Back to top button */
+#back-to-top {
+    position: fixed;
+    bottom: 105px;
+    right: 25px;
+    z-index: 1000;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--ink);
+    color: var(--surface);
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+#back-to-top:hover {
+    opacity: 0.8;
+}
