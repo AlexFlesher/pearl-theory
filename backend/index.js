@@ -192,7 +192,10 @@ app.get("/customer", (req, res) => renderOrderingMenu(res, "customer", "Customer
 /* Machine Translation */
 app.post("/api/translate", async (req, res) => {
     const { texts, language } = req.body;
-    const languages = ["ES", "FR", "ZH-HANS"];
+    const languages = [
+        "ES", "FR", "ZH-HANS",
+        "DE", "JA", "KO", "IT", "PT-BR", "RU"
+    ];
 
     if (!Array.isArray(texts) || texts.length === 0 || texts.length > 50 ||
         !languages.includes(language) ||
