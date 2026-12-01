@@ -163,6 +163,10 @@ clearOrder.addEventListener("click", function () {
         return;
     }
 
+    if (!confirm("Are you sure you want to clear this order?")) {
+        return;
+    }
+
     order = [];
     orderStatus.textContent = "";
     displayOrder();
