@@ -445,6 +445,20 @@ async function submitOrder(req, res, orderSource) {
             typeof item.choice !== "string" || item.choice.length > 255) {
             return res.status(400).json({ error: "Invalid order information." });
         }
+
+        const modifiers = new Set();
+
+        for (const choice of item.choice === "" ? [] : item.choice.split(", ")) {
+            const [level, modifier, ...extra] = choice.split(" ");
+
+            if (extra.length > 0 ||
+                (!Object.hasOwn(customizationMultipliers, level) && level !== "None" && level !== "Add") ||
+                !Object.hasOwn(customizationIngredients, modifier) || modifiers.has(modifier)) {
+                return res.status(400).json({ error: "Invalid drink customization. Please update your cart." });
+            }
+
+            modifiers.add(modifier);
+        }
     }
 
     let client;
