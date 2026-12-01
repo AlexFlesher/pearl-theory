@@ -46,7 +46,7 @@ function displayOrders(orders) {
             name.textContent = item.quantity + " × " + item.name;
 
             const choice = document.createElement("p");
-            choice.textContent = item.choice || "Standard recipe";
+            choice.textContent = item.choice || "Default Recipe";
 
             row.append(name, choice);
             items.appendChild(row);
