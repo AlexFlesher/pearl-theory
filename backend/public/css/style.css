@@ -995,15 +995,26 @@ button { cursor: pointer; }
 .kitchen-shell { padding: 25px; }
 
 .kitchen-heading {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     margin-bottom: 25px;
 }
 
 .kitchen-heading h1 { margin: 0; }
 
+#kitchen-clock {
+    padding: 12px 25px;
+    background: var(--accent);
+    color: white;
+    border-radius: 15px;
+    font-size: 1.8em;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
 #kitchen-count {
+    justify-self: end;
     font-size: 1.1em;
     color: var(--muted);
 }
@@ -1462,18 +1473,15 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 /* Back to top button */
 #back-to-top {
     position: fixed;
-    bottom: 105px;
-    right: 25px;
+    bottom: 25px;
+    left: 25px;
     z-index: 1000;
     padding: 12px 16px;
     border: 1px solid var(--border);
     border-radius: 20px;
     background: var(--ink);
     color: var(--surface);
-    cursor: pointer;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-#back-to-top:hover {
-    opacity: 0.8;
-}
+#back-to-top:hover { opacity: 0.8; }
