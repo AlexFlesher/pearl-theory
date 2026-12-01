@@ -1,14 +1,12 @@
+<%
+    const titles = {
+        "/customer": "Customer Kiosk",
+        "/manager": "Manager Dashboard",
+        "/cashier": "Cashier Screen",
+        "/kitchen": "Kitchen Display"
+    };
+%>
 <header class="site-header">
-    <% if (currentPath === "/customer") { %>
-        <span class="site-title">Customer Kiosk</span>
-    <% } else if (currentPath === "/manager") { %>
-        <span class="site-title">Manager Dashboard</span>
-    <% } else if (currentPath === "/cashier") { %>
-        <span class="site-title">Cashier Screen</span>
-    <% } else if (currentPath === "/kitchen") { %>
-        <span class="site-title">Kitchen Display</span>
-    <% } else { %>
-        <span class="site-title">Portal Hub</span>
-    <% } %>
-    <%- include("profile") %>
+    <span class="site-title"><%= titles[currentPath] || "Portal Hub" %></span>
+    <%- include("profile-menu") %>
 </header>

@@ -33,7 +33,7 @@ if (weatherButton && recommendation) {
                     throw new Error("Weather information is missing");
                 }
 
-                let drink = "";
+                let drink;
                 let condition = "clear";
 
                 // Determine weather conditions
@@ -100,18 +100,6 @@ if (weatherButton && recommendation) {
                     drink = "Mango Green Tea";
                 }
 
-                // Determine season (Northern Hemisphere)
-                const month = new Date().getMonth() + 1;
-                let season = "winter";
-
-                if (month >= 3 && month <= 5) {
-                    season = "spring";
-                } else if (month >= 6 && month <= 8) {
-                    season = "summer";
-                } else if (month >= 9 && month <= 11) {
-                    season = "fall";
-                }
-
                 let time = "daytime";
 
                 if (!isDay) {
@@ -120,7 +108,6 @@ if (weatherButton && recommendation) {
 
                 recommendation.textContent =
                     `It's ${Math.round(temperature)}°F and ${condition} outside during the ${time}! We recommend our ${drink}!`;
-
             } catch (error) {
                 recommendation.textContent = "Weather unavailable. Please try again later.";
                 console.error(error);

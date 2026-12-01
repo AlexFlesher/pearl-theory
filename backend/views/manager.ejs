@@ -46,8 +46,7 @@
                             <td><%= item.name %></td>
                             <td><%= item.category || "Other" %></td>
                             <td>$<%= Number(item.price).toFixed(2) %></td>
-                            <td><%= item.available ? "Available" : "Unavailable" %></td>
-
+                            <td><% if (item.available) { %>Available<% } else { %>Unavailable<% } %></td>
                             <td>
                                 <div class="table-actions">
                                     <button type="button" class="action-button edit-menu-item"
@@ -116,12 +115,11 @@
                 </thead>
                 <tbody>
                     <% for (const item of inventory) { %>
-                        <tr class="<%= item.low ? "low-stock" : "" %>" data-low="<%= item.low %>">
+                        <tr class="<% if (item.low) { %>low-stock<% } %>" data-low="<%= item.low %>">
                             <td><%= item.name %></td>
                             <td><%= Number(item.quantity) %> <%= item.unit %></td>
                             <td><%= Number(item.reorder) %> <%= item.unit %></td>
-                            <td><%= item.low ? "Low" : "OK" %></td>
-
+                            <td><% if (item.low) { %>Low<% } else { %>OK<% } %></td>
                             <td>
                                 <div class="table-actions">
                                     <button type="button" class="action-button restock-button"
@@ -184,21 +182,18 @@
             </table>
         </section>
 
-        <!-- Manager reports -->
         <section class="manager-section" aria-labelledby="reports-title">
             <h2 id="reports-title">Sales Reports</h2>
 
             <form action="/manager#reports-title" method="GET" class="report-form">
                 <label for="report-start">
                     Start Date
-                    <input type="date" id="report-start" name="start"
-                        value="<%= start %>" required>
+                    <input type="date" id="report-start" name="start" value="<%= start %>" required>
                 </label>
 
                 <label for="report-end">
                     End Date
-                    <input type="date" id="report-end" name="end"
-                        value="<%= end %>" required>
+                    <input type="date" id="report-end" name="end" value="<%= end %>" required>
                 </label>
 
                 <button type="submit" class="button button-light">Generate Reports</button>
@@ -232,12 +227,8 @@
                     <div class="sales-chart-row">
                         <span><%= day.day %></span>
 
-                        <meter class="sales-chart-bar"
-                            min="0"
-                            max="<%= maxSales %>"
-                            value="<%= Number(day.total) %>"
-                            aria-label="Daily sales">
-                        </meter>
+                        <meter class="sales-chart-bar" min="0" max="<%= maxSales %>"
+                            value="<%= Number(day.total) %>" aria-label="Daily sales"></meter>
 
                         <strong>$<%= Number(day.total).toFixed(2) %></strong>
                     </div>
@@ -254,7 +245,6 @@
                         <th scope="col">Gross Sales</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     <% for (const item of productSales) { %>
                         <tr>
@@ -274,7 +264,6 @@
         </section>
     </main>
 
-    <!-- Menu management dialog -->
     <dialog id="menu-dialog" class="manager-dialog" aria-labelledby="menu-dialog-title">
         <h2 id="menu-dialog-title">Add Menu Item</h2>
 
@@ -283,7 +272,6 @@
             <input type="text" id="menu-name" maxlength="100" required>
 
             <label for="menu-category">Category</label>
-
             <select id="menu-category" required>
                 <option value="" disabled selected>Select a category</option>
 
@@ -314,8 +302,7 @@
                     <label class="recipe-row">
                         <span><%= ingredient.name %> (<%= ingredient.unit %>)</span>
                         <input type="number" class="recipe-amount"
-                            data-id="<%= ingredient.id %>"
-                            min="0" step="1" placeholder="0">
+                            data-id="<%= ingredient.id %>" min="0" step="1" placeholder="0">
                     </label>
                 <% } %>
             </div>
@@ -329,7 +316,6 @@
         </form>
     </dialog>
 
-    <!-- Inventory restocking dialog -->
     <dialog id="restock-dialog" class="manager-dialog" aria-labelledby="restock-title">
         <h2 id="restock-title">Restock Ingredient</h2>
 

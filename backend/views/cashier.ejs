@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cashier Screen | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <script src="/js/customization.js" defer></script>
+    <script src="/js/drink-customization.js" defer></script>
     <script src="/js/cashier.js" defer></script>
 </head>
 <body>
@@ -16,18 +16,13 @@
         <section class="cashier-menu">
             <h1>Menu</h1>
 
-            <input type="search" id="cashier-search"
-                   placeholder="Search drinks..." aria-label="Search drinks">
+            <input type="search" id="cashier-search" placeholder="Search drinks..." aria-label="Search drinks">
 
             <div class="cashier-filters">
-                <button type="button" class="filter-button"
-                        data-category="All" aria-pressed="true">All</button>
+                <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
 
                 <% for (const category of categories) { %>
-                    <button type="button" class="filter-button"
-                            data-category="<%= category %>" aria-pressed="false">
-                        <%= category %>
-                    </button>
+                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
                 <% } %>
             </div>
 
@@ -75,11 +70,9 @@
             </div>
 
             <div class="cashier-order-actions">
-                <button type="button" id="submit-order"
-                        class="button button-light" disabled>Submit Order</button>
+                <button type="button" id="submit-order" class="button button-light" disabled>Submit Order</button>
 
-                <button type="button" id="clear-order"
-                        class="button" disabled>Clear Order</button>
+                <button type="button" id="clear-order" class="button" disabled>Clear Order</button>
             </div>
 
             <p id="cashier-status" role="status"></p>
@@ -87,11 +80,9 @@
     </main>
 
     <!-- Drink customization -->
-    <dialog id="customize-dialog" class="customize-dialog"
-            aria-labelledby="customize-title">
+    <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
         <form id="customize-form">
-            <button type="button" id="close-customize"
-                    aria-label="Close customization">&times;</button>
+            <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
 
             <div class="customize-header">
                 <h2 id="customize-title"></h2>
@@ -105,10 +96,7 @@
                 </div>
             <% } %>
 
-            <button type="submit"
-                    class="button button-light customize-submit">
-                Save Customizations
-            </button>
+            <button type="submit" class="button button-light customize-submit">Save Customizations</button>
         </form>
     </dialog>
 </body>

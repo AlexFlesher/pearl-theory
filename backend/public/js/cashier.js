@@ -59,7 +59,7 @@ function addDrink(button) {
         existing.quantity++;
     } else {
         order.push({
-            id: id,
+            id,
             name: button.dataset.name,
             price: Number(button.dataset.price),
             quantity: 1,
@@ -72,9 +72,7 @@ function addDrink(button) {
 }
 
 for (const button of drinkButtons) {
-    button.addEventListener("click", function () {
-        addDrink(button);
-    });
+    button.addEventListener("click", () => addDrink(button));
 }
 
 function changeQuantity(index, amount) {
@@ -127,20 +125,14 @@ function displayOrder() {
         const controls = document.createElement("div");
         controls.className = "cashier-item-controls";
 
-        const decrease = createOrderButton("−", function () {
-            changeQuantity(i, -1);
-        }, "Remove one " + drink.name);
+        const decrease = createOrderButton("−", () => changeQuantity(i, -1), "Remove one " + drink.name);
 
         const quantity = document.createElement("span");
         quantity.textContent = drink.quantity;
 
-        const increase = createOrderButton("+", function () {
-            changeQuantity(i, 1);
-        }, "Add one " + drink.name);
+        const increase = createOrderButton("+", () => changeQuantity(i, 1), "Add one " + drink.name);
 
-        const edit = createOrderButton("Edit", function () {
-            openCustomization(i);
-        }, "Customize " + drink.name);
+        const edit = createOrderButton("Edit", () => openCustomization(i), "Customize " + drink.name);
 
         const price = document.createElement("strong");
         price.className = "cashier-item-price";
@@ -163,7 +155,7 @@ function displayOrder() {
     document.getElementById("cashier-total").textContent = ((subtotalCents + taxCents) / 100).toFixed(2);
 
     submitOrder.disabled = order.length === 0 || submitting;
-    clearOrder.disabled = order.length === 0 || submitting;
+    clearOrder.disabled = submitOrder.disabled;
 }
 
 clearOrder.addEventListener("click", function () {
@@ -190,9 +182,7 @@ function openCustomization(index) {
     editingIndex = index;
 
     const drink = order[index];
-    const button = document.querySelector(
-        `.cashier-drink[data-id="${drink.id}"]`
-    );
+    const button = document.querySelector(`.cashier-drink[data-id="${drink.id}"]`);
 
     document.getElementById("customize-title").textContent = drink.name;
 
@@ -233,15 +223,11 @@ submitOrder.addEventListener("click", async function () {
     orderStatus.textContent = "";
     displayOrder();
 
-    const items = [];
-
-    for (const drink of order) {
-        items.push({
-            id: drink.id,
-            quantity: drink.quantity,
-            choice: drink.choice
-        });
-    }
+    const items = order.map(drink => ({
+        id: drink.id,
+        quantity: drink.quantity,
+        choice: drink.choice
+    }));
 
     try {
         const response = await fetch("/api/cashier/orders", {
@@ -257,7 +243,6 @@ submitOrder.addEventListener("click", async function () {
         }
 
         order = [];
-
         orderStatus.textContent = `Order #${data.orderId} submitted successfully. Total: $${Number(data.totalPrice).toFixed(2)}`;
     } catch (error) {
         orderStatus.textContent = error.message;

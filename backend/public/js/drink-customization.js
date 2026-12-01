@@ -25,8 +25,7 @@ function displayCustomizationOptions(button, form) {
             input.checked = level === defaultLevel;
             span.textContent = level;
 
-            label.appendChild(input);
-            label.appendChild(span);
+            label.append(input, span);
             group.appendChild(label);
         }
     }
