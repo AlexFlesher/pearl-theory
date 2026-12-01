@@ -219,6 +219,11 @@ app.post("/api/translate", async (req, res) => {
         }
 
         const data = await response.json();
+        if (!data || !Array.isArray(data.translations) || data.translations.length !== texts.length ||
+            data.translations.some(translation => !translation || typeof translation.text !== "string")) {
+            throw new Error("Invalid translation response.");
+        }
+
         res.json(data.translations.map(translation => translation.text));
     } catch (error) {
         console.error("Translation error:", error);
@@ -444,6 +449,20 @@ async function submitOrder(req, res, orderSource) {
             !Number.isInteger(item.quantity) || item.quantity <= 0 ||
             typeof item.choice !== "string" || item.choice.length > 255) {
             return res.status(400).json({ error: "Invalid order information." });
+        }
+
+        const modifiers = new Set();
+
+        for (const choice of item.choice === "" ? [] : item.choice.split(", ")) {
+            const [level, modifier, ...extra] = choice.split(" ");
+
+            if (extra.length > 0 ||
+                (!Object.hasOwn(customizationMultipliers, level) && level !== "None" && level !== "Add") ||
+                !Object.hasOwn(customizationIngredients, modifier) || modifiers.has(modifier)) {
+                return res.status(400).json({ error: "Invalid drink customization. Please update your cart." });
+            }
+
+            modifiers.add(modifier);
         }
     }
 
@@ -808,12 +827,15 @@ app.get("/manager", requireLogin, async (req, res) => {
                 TO_CHAR((NOW() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS end
         `);
 
-        const start = req.query.start || dates.rows[0].start;
-        const end = req.query.end || dates.rows[0].end;
+        const start = req.query.start === undefined ? dates.rows[0].start : req.query.start;
+        const end = req.query.end === undefined ? dates.rows[0].end : req.query.end;
 
         const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+        const validDate = value => typeof value === "string" && datePattern.test(value) &&
+            !value.startsWith("0000-") && Number.isFinite(Date.parse(value)) &&
+            new Date(value).toISOString().slice(0, 10) === value;
 
-        if (!datePattern.test(start) || !datePattern.test(end) || start > end) {
+        if (!validDate(start) || !validDate(end) || start > end) {
             return res.status(400).send("Invalid report date range.");
         }
 
@@ -851,9 +873,10 @@ app.get("/manager", requireLogin, async (req, res) => {
 
 /* Manager menu management */
 app.post("/api/manager/menu", async (req, res) => {
-    const { id, name, category, price, available, ingredients } = req.body;
+    const { id, name, category, price, available, ingredients } = req.body || {};
 
-    if (typeof name !== "string" || !name.trim() || name.length > 100 ||
+    if ((id !== null && (!Number.isInteger(id) || id <= 0)) ||
+        typeof name !== "string" || !name.trim() || name.length > 100 ||
         typeof category !== "string" || !category.trim() || category.length > 50 ||
         !Number.isFinite(price) || price <= 0 || price > 99999999.99 ||
         typeof available !== "boolean" ||
@@ -861,12 +884,17 @@ app.post("/api/manager/menu", async (req, res) => {
         return res.status(400).json({ error: "Please enter valid menu information and ingredients." });
     }
 
+    const ingredientIds = new Set();
+
     for (const ingredient of ingredients) {
-        if (!Number.isInteger(ingredient.id) || ingredient.id <= 0 ||
+        if (!ingredient || typeof ingredient !== "object" || Array.isArray(ingredient) ||
+            !Number.isInteger(ingredient.id) || ingredient.id <= 0 || ingredientIds.has(ingredient.id) ||
             !Number.isFinite(ingredient.amount) || ingredient.amount < 0.01 ||
             ingredient.amount > 99999999.99) {
             return res.status(400).json({ error: "Invalid ingredient quantity." });
         }
+
+        ingredientIds.add(ingredient.id);
     }
 
     let client;
