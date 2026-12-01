@@ -219,6 +219,11 @@ app.post("/api/translate", async (req, res) => {
         }
 
         const data = await response.json();
+        if (!data || !Array.isArray(data.translations) || data.translations.length !== texts.length ||
+            data.translations.some(translation => !translation || typeof translation.text !== "string")) {
+            throw new Error("Invalid translation response.");
+        }
+
         res.json(data.translations.map(translation => translation.text));
     } catch (error) {
         console.error("Translation error:", error);
