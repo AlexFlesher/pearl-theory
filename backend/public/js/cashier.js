@@ -47,13 +47,10 @@ const clearOrder = document.getElementById("clear-order");
 let order = [];
 let submitting = false;
 
-function addDrink(button) {
-    if (submitting) {
-        return;
-    }
-
+function addDrink(button, customization) {
     const id = Number(button.dataset.id);
-    const existing = order.find(drink => drink.id === id && drink.choice === "");
+    const { price, choice } = getDrinkDetails(button, customization);
+    const existing = order.find(drink => drink.id === id && drink.choice === choice);
 
     if (existing) {
         existing.quantity++;
@@ -61,9 +58,10 @@ function addDrink(button) {
         order.push({
             id,
             name: button.dataset.name,
-            price: Number(button.dataset.price),
+            price,
             quantity: 1,
-            choice: ""
+            choice,
+            customization
         });
     }
 
@@ -72,7 +70,7 @@ function addDrink(button) {
 }
 
 for (const button of drinkButtons) {
-    button.addEventListener("click", () => addDrink(button));
+    button.addEventListener("click", () => openCustomization(button, -1));
 }
 
 function changeQuantity(index, amount) {
@@ -132,7 +130,7 @@ function displayOrder() {
 
         const increase = createOrderButton("+", () => changeQuantity(i, 1), "Add one " + drink.name);
 
-        const edit = createOrderButton("Edit", () => openCustomization(i), "Customize " + drink.name);
+        const edit = createOrderButton("Edit", () => editDrink(i), "Customize " + drink.name);
 
         const price = document.createElement("strong");
         price.className = "cashier-item-price";
@@ -173,47 +171,44 @@ clearOrder.addEventListener("click", function () {
 });
 
 /* Drink customization */
-const customizeDialog = document.getElementById("customize-dialog");
-const customizeForm = document.getElementById("customize-form");
-
 let editingIndex = -1;
 
-function openCustomization(index) {
-    if (submitting) {
-        return;
-    }
+function openCustomization(button, index) {
+    if (submitting) return;
 
     editingIndex = index;
 
-    const drink = order[index];
-    const button = document.querySelector(`.cashier-drink[data-id="${drink.id}"]`);
+    let customization = defaultCustomization();
 
-    document.getElementById("customize-title").textContent = drink.name;
-
-    displayCustomizationOptions(button, customizeForm);
-
-    const choices = drink.choice.split(", ");
-
-    for (const input of customizeForm.querySelectorAll("input")) {
-        if (choices.includes(`${input.value} ${input.name}`)) {
-            input.checked = true;
-        }
+    if (index >= 0) {
+        customization = order[index].customization;
     }
 
-    customizeDialog.showModal();
+    openDrinkCustomization(button, customization, index >= 0);
 }
 
-document.getElementById("close-customize").addEventListener("click", function () {
-    customizeDialog.close();
-});
+function editDrink(index) {
+    const button = document.querySelector(`.cashier-drink[data-id="${order[index].id}"]`);
+    openCustomization(button, index);
+}
 
 customizeForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    order[editingIndex].choice = getCustomizationChoice(customizeForm);
+    const customization = readCustomization();
+    const { price, choice } = getDrinkDetails(selectedDrink, customization);
+
+    if (editingIndex >= 0) {
+        order[editingIndex].choice = choice;
+        order[editingIndex].price = price;
+        order[editingIndex].customization = customization;
+
+        displayOrder();
+    } else {
+        addDrink(selectedDrink, customization);
+    }
 
     customizeDialog.close();
-    displayOrder();
 });
 
 /* Order submission */
@@ -257,4 +252,4 @@ submitOrder.addEventListener("click", async function () {
     }
 });
 
-displayOrder();
+displayOrder(); 

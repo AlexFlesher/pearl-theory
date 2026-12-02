@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cashier Screen | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <script src="/js/drink-customization.js" defer></script>
+    <script src="/js/customization.js" defer></script>
     <script src="/js/cashier.js" defer></script>
 </head>
 <body>
@@ -33,7 +33,7 @@
                             data-name="<%= item.name %>"
                             data-price="<%= item.price %>"
                             data-category="<%= item.category || 'Other' %>"
-                            data-modifiers="<%= item.modifiers.join(',') %>">
+                            data-recipe="<%= item.recipeIds.join(',') %>">
                         <strong><%= item.name %></strong>
                         <span>$<%= Number(item.price).toFixed(2) %></span>
                     </button>
@@ -80,24 +80,6 @@
     </main>
 
     <!-- Drink customization -->
-    <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
-        <form id="customize-form">
-            <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
-
-            <div class="customize-header">
-                <h2 id="customize-title"></h2>
-            </div>
-
-            <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
-                <div class="modifier-row">
-                    <strong><%= mod %></strong>
-                    <div class="modifier-options" data-modifier="<%= mod %>"
-                         role="radiogroup" aria-label="<%= mod %>"></div>
-                </div>
-            <% } %>
-
-            <button type="submit" class="button button-light customize-submit">Save Customizations</button>
-        </form>
-    </dialog>
+    <%- include("customization") %>
 </body>
 </html>

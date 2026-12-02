@@ -6,6 +6,15 @@ const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const { Pool } = require("pg");
 
+const {
+    kioskLevels,
+    isSeasonal,
+    kioskBasePrice,
+    isKioskIngredient,
+    kioskDefaultLevel,
+    kioskDetails
+} = require("./public/js/customization");
+
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
@@ -144,31 +153,79 @@ async function getAvailableMenuItems() {
         WHERE availabilityStatus = TRUE
         ORDER BY category, itemName
     `);
+
+    for (const item of result.rows) {
+        if (isSeasonal(item.category)) {
+            item.category = "Seasonal";
+        }
+
+        item.price = kioskBasePrice(item.price, item.category);
+    }
+
     return result.rows;
+}
+
+async function getKioskIngredients(db) {
+    const result = await db.query(`
+        SELECT i.ingredientId AS id,
+               i.ingredientName AS name,
+               AVG(mi.amountRequired) AS amount
+        FROM Ingredient i
+        LEFT JOIN MenuItemIngredient mi
+            ON mi.ingredientId = i.ingredientId
+            AND mi.amountRequired > 0
+        GROUP BY i.ingredientId, i.ingredientName
+        ORDER BY i.ingredientName
+    `);
+
+    return result.rows.filter(ingredient => isKioskIngredient(ingredient.name));
+}
+
+function ingredientGroup(name) {
+    const lower = name.toLowerCase();
+
+    if (lower.includes("jelly")) {
+        return "Jelly Toppings";
+    }
+
+    if (["tapioca pearls", "mini pearls", "pudding", "aloe vera"].includes(lower)) {
+        return "Other Toppings";
+    }
+
+    if (lower.includes("syrup")) {
+        return "Syrups";
+    }
+
+    if (lower.includes("powder")) {
+        return "Powders";
+    }
+
+    if (lower.includes("tea") || lower === "coffee") {
+        return "Tea and Coffee";
+    }
+
+    if (["sugar", "honey", "milk", "ice"].includes(lower)) {
+        return "Sugar, Milk and Ice";
+    }
+
+    return "Other Ingredients";
 }
 
 async function getOrderingMenu() {
     const menuitems = await getAvailableMenuItems();
 
     const recipes = await pool.query(`
-        SELECT mi.itemId AS id, i.ingredientName AS name
-        FROM MenuItemIngredient mi
-        JOIN Ingredient i ON mi.ingredientId = i.ingredientId
-        WHERE mi.amountRequired > 0
+        SELECT itemId AS id, ingredientId AS ingredientid
+        FROM MenuItemIngredient
+        WHERE amountRequired > 0
     `);
 
     for (const item of menuitems) {
-        item.modifiers = [];
+        item.recipeIds = [];
 
         for (const ingredient of recipes.rows) {
-            if (ingredient.id !== item.id) {
-                continue;
-            }
-
-            const modifier = getIngredientModifier(ingredient.name);
-
-            if (modifier !== "" && !item.modifiers.includes(modifier)) {
-                item.modifiers.push(modifier);
+            if (Number(ingredient.id) === Number(item.id)) {
+                item.recipeIds.push(Number(ingredient.ingredientid));
             }
         }
     }
@@ -180,7 +237,25 @@ async function renderOrderingMenu(res, view, label) {
     try {
         const menuitems = await getOrderingMenu();
         const categories = [...new Set(menuitems.map(item => item.category || "Other"))];
-        res.render(view, { vendorName, menuitems, categories });
+
+        if (!categories.includes("Seasonal")) {
+            categories.push("Seasonal");
+        }
+
+        const ingredients = await getKioskIngredients(pool);
+        const groups = {};
+
+        for (const ingredient of ingredients) {
+            const group = ingredientGroup(ingredient.name);
+
+            if (!groups[group]) {
+                groups[group] = [];
+            }
+
+            groups[group].push(ingredient);
+        }
+
+        res.render(view, { vendorName, menuitems, categories, groups });
     } catch (error) {
         console.error(label + " menu error:", error);
         res.status(500).send("Menu is temporarily unavailable.");
@@ -261,10 +336,11 @@ app.post("/api/assistant", async (req, res) => {
             Use plain text without Markdown.
             Respond in the selected language: ${language}.
 
-            Customers can customize sweetness, ice, boba and milk.
-            Ingredients already included in a drink have Light, Regular and Extra options.
-            Ingredients not included in a drink have None and Add options.
-            Customization does not change the price.
+            Customers can select Regular or Large size and Cold or Hot temperature.
+            Customers can customize drink ingredients using None, Light, Less, Regular or Extra.
+            Hot drinks do not contain ice.
+            Large drinks and added or extra ingredients cost more.
+            Seasonal drinks have higher prices and customization charges.
 
             To order, customers add drinks to their cart,
             select View Cart, and then select Place Order.
@@ -388,40 +464,17 @@ app.post("/api/spin", async (req, res) => {
 });
 
 /* Drink customization amounts */
-const customizationIngredients = {
-    Sweetness: ["Sugar", "Honey", "Brown Sugar Syrup"],
-    Ice: ["Ice"],
-    Boba: ["Tapioca Pearls", "Mini Pearls"],
-    Milk: ["Milk", "Hokkaido Milk Powder"]
-};
+async function getDrinkRecipe(client, id) {
+    const result = await client.query(`
+        SELECT mi.ingredientId AS id,
+               mi.amountRequired AS amount,
+               i.ingredientName AS name
+        FROM MenuItemIngredient mi
+        JOIN Ingredient i ON mi.ingredientId = i.ingredientId
+        WHERE mi.itemId = $1 AND mi.amountRequired > 0
+    `, [id]);
 
-const customizationMultipliers = {
-    Light: 0.5,
-    Regular: 1,
-    Extra: 1.5
-};
-
-function getIngredientModifier(name) {
-    for (const modifier of Object.keys(customizationIngredients)) {
-        if (customizationIngredients[modifier].includes(name)) {
-            return modifier;
-        }
-    }
-
-    return "";
-}
-
-function getIngredientMultiplier(name, choice) {
-    const modifier = getIngredientModifier(name);
-    const choices = choice.split(", ");
-
-    for (const level of Object.keys(customizationMultipliers)) {
-        if (choices.includes(`${level} ${modifier}`)) {
-            return customizationMultipliers[level];
-        }
-    }
-
-    return 1;
+    return result.rows;
 }
 
 /* Shared checkout and inventory updates */
@@ -437,7 +490,9 @@ async function submitOrder(req, res, orderSource) {
         if (typeof rawDiscountCode !== "string") {
             return res.status(400).json({ error: "Invalid discount code." });
         }
+
         discountCode = rawDiscountCode.trim().toUpperCase();
+
         if (discountCode.length > 50) {
             return res.status(400).json({ error: "Invalid discount code." });
         }
@@ -449,27 +504,32 @@ async function submitOrder(req, res, orderSource) {
 
     for (const item of items) {
         if (!item || !Number.isInteger(item.id) || item.id <= 0 ||
-            !Number.isInteger(item.quantity) || item.quantity <= 0 ||
-            typeof item.choice !== "string" || item.choice.length > 255) {
+            !Number.isInteger(item.quantity) || item.quantity <= 0) {
             return res.status(400).json({ error: "Invalid order information." });
         }
 
-        const modifiers = new Set();
+        const custom = item.customization;
 
-        for (const choice of item.choice === "" ? [] : item.choice.split(", ")) {
-            const [level, modifier, ...extra] = choice.split(" ");
+        if (!custom ||
+            !["Regular", "Large"].includes(custom.size) ||
+            !["Cold", "Hot"].includes(custom.temperature) ||
+            !custom.ingredients ||
+            typeof custom.ingredients !== "object" ||
+            Array.isArray(custom.ingredients)) {
+            return res.status(400).json({ error: "Invalid drink customization." });
+        }
 
-            if (extra.length > 0 ||
-                (!Object.hasOwn(customizationMultipliers, level) && level !== "None" && level !== "Add") ||
-                !Object.hasOwn(customizationIngredients, modifier) || modifiers.has(modifier)) {
-                return res.status(400).json({ error: "Invalid drink customization. Please update your cart." });
+        for (const [id, level] of Object.entries(custom.ingredients)) {
+            if (!/^[1-9]\d*$/.test(id) ||
+                typeof level !== "string" ||
+                !Object.hasOwn(kioskLevels, level)) {
+                return res.status(400).json({ error: "Invalid ingredient customization." });
             }
-
-            modifiers.add(modifier);
         }
     }
 
     let client;
+
     try {
         client = await pool.connect();
         await client.query("BEGIN");
@@ -477,15 +537,18 @@ async function submitOrder(req, res, orderSource) {
 
         const orderResult = await client.query("SELECT COALESCE(MAX(orderId), 0) + 1 AS id FROM Orders");
         const itemResult = await client.query("SELECT COALESCE(MAX(orderItemId), 0) + 1 AS id FROM OrderItem");
+
         const orderId = Number(orderResult.rows[0].id);
         let orderItemId = Number(itemResult.rows[0].id);
         let totalCents = 0;
-        const savedItems = [];
 
-        // Verify the drinks and calculate their subtotal.
+        const savedItems = [];
+        const ingredients = await getKioskIngredients(client);
+
+        // Verify drinks and calculate prices.
         for (const item of items) {
             const result = await client.query(
-                "SELECT price FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
+                "SELECT price, category FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
                 [item.id]
             );
 
@@ -494,18 +557,52 @@ async function submitOrder(req, res, orderSource) {
                 return res.status(400).json({ error: "A drink in your cart is no longer available." });
             }
 
-            const price = result.rows[0].price;
-            totalCents += Math.round(Number(price) * 100) * item.quantity;
+            const menuItem = result.rows[0];
+            const custom = item.customization;
+            const recipe = await getDrinkRecipe(client, item.id);
+            const recipeIds = recipe.map(ingredient => Number(ingredient.id));
+
+            if (recipe.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({ error: "This drink does not have an ingredient recipe." });
+            }
+
+            // Verify selected ingredients.
+            for (const [id, level] of Object.entries(custom.ingredients)) {
+                const ingredient = ingredients.find(row => String(row.id) === id);
+
+                if (!ingredient) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Invalid drink ingredient." });
+                }
+
+                if (custom.temperature === "Hot" &&
+                    ingredient.name.toLowerCase() === "ice" &&
+                    level !== "None") {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Hot drinks cannot contain ice." });
+                }
+            }
+
+            const basePrice = kioskBasePrice(menuItem.price, menuItem.category);
+            const details = kioskDetails(basePrice, menuItem.category, recipeIds, ingredients, custom);
+
+            totalCents += Math.round(details.price * 100) * item.quantity;
+
             savedItems.push({
                 id: item.id,
                 quantity: item.quantity,
-                choice: item.choice,
-                price
+                choice: details.choice,
+                price: details.price.toFixed(2),
+                customization: custom,
+                recipe,
+                recipeIds
             });
         }
 
         // Validate and lock today's discount before using it.
         let discountPercent = 0;
+
         if (discountCode !== "") {
             if (!req.isAuthenticated()) {
                 await client.query("ROLLBACK");
@@ -526,10 +623,11 @@ async function submitOrder(req, res, orderSource) {
                 await client.query("ROLLBACK");
                 return res.status(400).json({ error: "This discount code is invalid, expired, or already used." });
             }
+
             discountPercent = Number(spinResult.rows[0].discount);
         }
 
-        // Apply the discount, then calculate 8.25% sales tax.
+        // Apply discount and sales tax.
         const discountCents = Math.round(totalCents * discountPercent / 100);
         const subtotalCents = totalCents - discountCents;
         const taxCents = Math.round(subtotalCents * 0.0825);
@@ -558,62 +656,46 @@ async function submitOrder(req, res, orderSource) {
             VALUES ($1, NOW() AT TIME ZONE 'UTC', 'Pending', $2, $3, $4)
         `, [orderId, totalPrice, employeeId, orderSource]);
 
-        // Save each drink and deduct the ingredients in its recipe.
+        // Save drinks and deduct ingredients.
         for (const item of savedItems) {
-            const recipe = await client.query(`
-                SELECT mi.ingredientId AS id,
-                       mi.amountRequired AS amount,
-                       i.ingredientName AS name
-                FROM MenuItemIngredient mi
-                JOIN Ingredient i ON mi.ingredientId = i.ingredientId
-                WHERE mi.itemId = $1 AND mi.amountRequired > 0
-            `, [item.id]);
+            const custom = item.customization;
 
-            if (recipe.rows.length === 0) {
-                await client.query("ROLLBACK");
-                return res.status(400).json({ error: "This drink does not have an ingredient recipe." });
+            // Include additional ingredients.
+            for (const ingredient of ingredients) {
+                const level = custom.ingredients[ingredient.id] ||
+                    kioskDefaultLevel(ingredient, item.recipeIds, custom.temperature);
+
+                if (level !== "None" &&
+                    !item.recipeIds.includes(Number(ingredient.id))) {
+                    item.recipe.push({
+                        id: ingredient.id,
+                        name: ingredient.name,
+                        amount: ingredient.amount || 1
+                    });
+                }
             }
 
-            // Add ingredients that are not included in the original recipe.
-            const choices = item.choice.split(", ");
+            // Deduct ingredient quantities.
+            for (const ingredient of item.recipe) {
+                let multiplier = 1;
 
-            for (const modifier of Object.keys(customizationIngredients)) {
-                if (!choices.includes(`Add ${modifier}`)) {
+                if (isKioskIngredient(ingredient.name)) {
+                    const level = custom.ingredients[ingredient.id] ||
+                        kioskDefaultLevel(ingredient, item.recipeIds, custom.temperature);
+
+                    multiplier = kioskLevels[level];
+
+                    if (custom.size === "Large") {
+                        multiplier *= 1.25;
+                    }
+                }
+
+                const amount = (Number(ingredient.amount) * item.quantity * multiplier).toFixed(2);
+
+                if (Number(amount) === 0) {
                     continue;
                 }
 
-                const hasIngredient = recipe.rows.some(ingredient =>
-                    getIngredientModifier(ingredient.name) === modifier
-                );
-
-                if (hasIngredient) {
-                    await client.query("ROLLBACK");
-                    return res.status(400).json({ error: "Invalid drink customization. Please update your cart." });
-                }
-
-                const name = customizationIngredients[modifier][0];
-
-                const serving = await client.query(`
-                    SELECT i.ingredientId AS id,
-                        i.ingredientName AS name,
-                        AVG(mi.amountRequired) AS amount
-                    FROM Ingredient i
-                    JOIN MenuItemIngredient mi ON i.ingredientId = mi.ingredientId
-                    WHERE i.ingredientName = $1 AND mi.amountRequired > 0
-                    GROUP BY i.ingredientId, i.ingredientName
-                `, [name]);
-
-                if (serving.rows.length === 0) {
-                    await client.query("ROLLBACK");
-                    return res.status(400).json({ error: `Could not add ${name} to your drink.` });
-                }
-
-                recipe.rows.push(serving.rows[0]);
-            }
-
-            for (const ingredient of recipe.rows) {
-                const multiplier = getIngredientMultiplier(ingredient.name, item.choice);
-                const amount = (Number(ingredient.amount) * item.quantity * multiplier).toFixed(2);
                 const result = await client.query(`
                     UPDATE Ingredient
                     SET quantityAvailable = quantityAvailable - $1
@@ -628,13 +710,17 @@ async function submitOrder(req, res, orderSource) {
             }
 
             await client.query(`
-                INSERT INTO OrderItem (orderItemId, orderId, itemId, amountPurchased, price, modifications)
+                INSERT INTO OrderItem (
+                    orderItemId, orderId, itemId,
+                    amountPurchased, price, modifications
+                )
                 VALUES ($1, $2, $3, $4, $5, $6)
             `, [orderItemId, orderId, item.id, item.quantity, item.price, item.choice]);
+
             orderItemId++;
         }
 
-        // Mark the discount as used only after the order succeeds.
+        // Mark the discount as used.
         if (discountCode !== "") {
             await client.query(`
                 UPDATE DailySpin
@@ -644,6 +730,7 @@ async function submitOrder(req, res, orderSource) {
         }
 
         await client.query("COMMIT");
+
         res.status(201).json({ orderId, totalPrice, discountPercent });
     } catch (error) {
         if (client) {
@@ -653,6 +740,7 @@ async function submitOrder(req, res, orderSource) {
                 console.error("Rollback error:", rollbackError);
             }
         }
+
         console.error("Order submission error:", error);
         res.status(500).json({ error: "Could not place your order." });
     } finally {
