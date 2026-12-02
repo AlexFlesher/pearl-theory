@@ -215,6 +215,7 @@ let cart = [];
 
 try {
     cart = JSON.parse(localStorage.getItem("cart-v2")) || [];
+    cart = cart.filter(drink => drink.customization);
 } catch {
     cart = [];
 }
