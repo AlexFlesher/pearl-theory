@@ -1,0 +1,58 @@
+<dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
+    <form id="customize-form">
+        <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
+
+        <div class="customize-header">
+            <div class="customize-image" aria-hidden="true">🧋</div>
+            <div>
+                <h2 id="customize-title"></h2>
+                <p>Customize your drink</p>
+            </div>
+        </div>
+
+        <% for (const [name, levels] of Object.entries({ Temperature: ["Cold", "Hot"], Size: ["Regular", "Large"] })) { %>
+            <div class="modifier-row">
+                <strong><%= name %></strong>
+
+                <div class="modifier-options" role="radiogroup" aria-label="<%= name %>">
+                    <% for (const level of levels) { %>
+                        <label>
+                            <input type="radio" name="<%= name %>" value="<%= level %>">
+                            <span><%= level %></span>
+                        </label>
+                    <% } %>
+                </div>
+            </div>
+        <% } %>
+
+        <p id="kiosk-customization-pricing"></p>
+
+        <% for (const group of ["Sugar, Milk and Ice", "Jelly Toppings", "Other Toppings", "Syrups", "Powders", "Tea and Coffee", "Other Ingredients"]) { %>
+            <% if (groups[group]) { %>
+                <details class="kiosk-ingredient-group" <%= group === "Sugar, Milk and Ice" ? 'open' : '' %>>
+                    <summary><%= group %></summary>
+
+                    <% for (const ingredient of groups[group]) { %>
+                        <div class="modifier-row kiosk-ingredient" data-id="<%= ingredient.id %>" data-name="<%= ingredient.name %>">
+                            <strong><%= ingredient.name %></strong>
+
+                            <div class="modifier-options" role="radiogroup" aria-label="<%= ingredient.name %>">
+                                <% for (const level of ["None", "Light", "Less", "Regular", "Extra"]) { %>
+                                    <label>
+                                        <input type="radio" name="ingredient-<%= ingredient.id %>" value="<%= level %>">
+                                        <span><%= level %></span>
+                                    </label>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% } %>
+                </details>
+            <% } %>
+        <% } %>
+
+        <button type="submit" class="button button-light add-to-cart customize-submit">
+            <span class="cart-text">Add to Cart</span>
+            <span class="cart-price" id="customize-price" aria-live="polite">$0.00</span>
+        </button>
+    </form>
+</dialog>

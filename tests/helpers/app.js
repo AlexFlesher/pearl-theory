@@ -27,6 +27,7 @@ function loadApp({ pool = {}, fetch = async () => { throw new Error("Unexpected 
     vm.runInNewContext(fs.readFileSync(filename, "utf8"), {
         require(name) {
             if (name === "path" || name === "crypto") return require(name);
+            if (name === "./public/js/customization") return require(path.resolve(path.dirname(filename), name));
             if (Object.hasOwn(dependencies, name)) return dependencies[name];
             throw new Error(`Unexpected dependency: ${name}`);
         },

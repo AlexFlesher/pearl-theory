@@ -6,9 +6,9 @@
     <title>Customer Kiosk | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/weather-recommendation.js" defer></script>
-    <script src="/js/drink-customization.js" defer></script>
+    <script src="/js/customization.js" defer></script>
     <script src="/js/customer.js" defer></script>
-    <script src="/js/translation.js" defer></script>
+    <script src="/js/language-translation.js" defer></script>
     <script src="/js/ai-assistant.js" defer></script>
 </head>
 <body class="customer-page">
@@ -121,8 +121,11 @@
                             <p class="drink-category"><%= item.category || 'Other' %></p>
                             <h3><%= item.name %></h3>
                             <button type="button" class="button button-light add-to-cart"
-                                    data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>"
-                                    data-modifiers="<%= item.modifiers.join(',') %>"
+                                    data-id="<%= item.id %>"
+                                    data-name="<%= item.name %>"
+                                    data-price="<%= item.price %>"
+                                    data-category="<%= item.category || 'Other' %>"
+                                    data-recipe="<%= item.recipeIds.join(',') %>"
                                     aria-label="Add <%= item.name %> to cart for $<%= Number(item.price).toFixed(2) %>">
                                 <span class="cart-text">Add to Cart</span>
                                 <span class="cart-price">$<%= Number(item.price).toFixed(2) %></span>
@@ -177,31 +180,7 @@
     </main>
 
     <!-- Drink customization -->
-    <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-title">
-        <form id="customize-form">
-            <button type="button" id="close-customize" aria-label="Close customization">&times;</button>
-            <div class="customize-header">
-                <div class="customize-image" aria-hidden="true">🧋</div>
-                <div>
-                    <h2 id="customize-title"></h2>
-                    <p>Customize your drink</p>
-                </div>
-            </div>
-
-            <% for (const mod of ["Sweetness", "Ice", "Boba", "Milk"]) { %>
-                <div class="modifier-row">
-                    <strong><%= mod %></strong>
-                    <div class="modifier-options" data-modifier="<%= mod %>"
-                         role="radiogroup" aria-label="<%= mod %>"></div>
-                </div>
-            <% } %>
-
-            <button type="submit" class="button button-light add-to-cart customize-submit">
-                <span class="cart-text">Add to Cart</span>
-                <span class="cart-price" id="customize-price">$0.00</span>
-            </button>
-        </form>
-    </dialog>
+    <%- include("customization") %>
 
     <!-- Drink quiz -->
     <dialog id="quiz-dialog" class="quiz-dialog" aria-labelledby="quiz-title">

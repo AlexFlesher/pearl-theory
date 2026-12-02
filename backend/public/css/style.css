@@ -603,6 +603,25 @@ button { cursor: pointer; }
     font-size: 1.1em;
 }
 
+.kiosk-ingredient-group { border-bottom: 1px solid var(--border); }
+
+.kiosk-ingredient-group summary {
+    padding: 16px 0;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.kiosk-ingredient { grid-template-columns: 1fr; }
+
+.kiosk-ingredient .modifier-options { flex-wrap: wrap; }
+
+.kiosk-ingredient .modifier-options label { min-width: 58px; }
+
+.kiosk-ingredient .modifier-options input:disabled + span {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 /* Cart and discount */
 #cart-section, #confirmation-section {
     background: var(--surface);

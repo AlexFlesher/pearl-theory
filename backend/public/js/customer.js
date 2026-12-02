@@ -209,9 +209,6 @@ const confirmationSection = document.getElementById("confirmation-section");
 const cartItems = document.getElementById("cart-items");
 const cartCount = document.getElementById("cart-count");
 const cartStatus = document.getElementById("cart-status");
-const customizeDialog = document.getElementById("customize-dialog");
-const customizeForm = document.getElementById("customize-form");
-let selectedDrink;
 let editingIndex = -1;
 let cart = [];
 
@@ -247,26 +244,15 @@ for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
 }
 
 function openCustomization(button, index) {
-    selectedDrink = button;
     editingIndex = index;
-    document.getElementById("customize-title").textContent = button.dataset.name;
-    document.getElementById("customize-price").textContent = `$${Number(button.dataset.price).toFixed(2)}`;
 
-    displayCustomizationOptions(button, customizeForm);
+    let customization = defaultCustomization();
 
-    if (editingIndex >= 0) {
-        const choices = (cart[editingIndex].choice || "").split(", ");
-
-        for (const input of customizeForm.querySelectorAll("input")) {
-            const option = `${input.value} ${input.name}`;
-
-            if (choices.includes(option)) {
-                input.checked = true;
-            }
-        }
+    if (index >= 0) {
+        customization = cart[index].customization;
     }
 
-    customizeDialog.showModal();
+    openDrinkCustomization(button, customization, index >= 0);
 }
 
 for (const button of document.querySelectorAll(".customize-button")) {
