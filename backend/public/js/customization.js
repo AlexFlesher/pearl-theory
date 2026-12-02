@@ -74,6 +74,17 @@ if (typeof document !== "undefined") {
 
     customizeForm.addEventListener("change", updateCustomizationPrice);
     document.getElementById("close-customize").addEventListener("click", () => customizeDialog.close());
+
+    customizeDialog.addEventListener("click", function (event) {
+    const rect = customizeDialog.getBoundingClientRect();
+
+    if (event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom) {
+            customizeDialog.close();
+        }
+    });
 }
 
 function recipeIds(button) {
