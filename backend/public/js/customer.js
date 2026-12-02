@@ -209,30 +209,31 @@ const confirmationSection = document.getElementById("confirmation-section");
 const cartItems = document.getElementById("cart-items");
 const cartCount = document.getElementById("cart-count");
 const cartStatus = document.getElementById("cart-status");
+
 let editingIndex = -1;
 let cart = [];
 
 try {
-    cart = JSON.parse(localStorage.getItem("cart")) || [];
+    cart = JSON.parse(localStorage.getItem("cart-v2")) || [];
 } catch {
     cart = [];
 }
 
 function saveCart() {
-    localStorage.setItem("cart", JSON.stringify(cart));
+    localStorage.setItem("cart-v2", JSON.stringify(cart));
     displayCart();
 }
 
-function addDrink(button, choice = "") {
+function addDrink(button, customization = defaultCustomization()) {
     const id = button.dataset.id;
     const name = button.dataset.name;
-    const price = Number(button.dataset.price);
-    const existing = cart.find(drink => drink.id === id && (drink.choice || "") === choice);
+    const { price, choice } = getDrinkDetails(button, customization);
+    const existing = cart.find(drink => drink.id === id && drink.choice === choice);
 
     if (existing) {
         existing.quantity++;
     } else {
-        cart.push({ id, name, price, quantity: 1, choice });
+        cart.push({ id, name, price, quantity: 1, choice, customization });
     }
 
     saveCart();
@@ -262,22 +263,25 @@ for (const button of document.querySelectorAll(".customize-button")) {
     });
 }
 
-document.getElementById("close-customize").addEventListener("click", () => customizeDialog.close());
-
 customizeDialog.addEventListener("close", function () {
     editingIndex = -1;
 });
 
 customizeForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    const choice = getCustomizationChoice(customizeForm);
+
+    const customization = readCustomization();
+    const { price, choice } = getDrinkDetails(selectedDrink, customization);
 
     if (editingIndex >= 0) {
         cart[editingIndex].choice = choice;
+        cart[editingIndex].price = price;
+        cart[editingIndex].customization = customization;
+
         saveCart();
         cartStatus.textContent = `${cart[editingIndex].name} updated.`;
     } else {
-        addDrink(selectedDrink, choice);
+        addDrink(selectedDrink, customization);
     }
 
     customizeDialog.close();
@@ -478,7 +482,8 @@ document.getElementById("checkout-button").addEventListener("click", async funct
     const items = cart.map(drink => ({
         id: Number(drink.id),
         quantity: drink.quantity,
-        choice: drink.choice || ""
+        choice: "",
+        customization: drink.customization
     }));
 
     try {
