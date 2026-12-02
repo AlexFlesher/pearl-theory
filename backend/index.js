@@ -24,7 +24,15 @@ const recentOrderLimit = 10;
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
-app.use(express.static("public"));
+
+app.use(express.static("public", {
+    setHeaders: function (res, filePath) {
+        if (filePath.endsWith(".js") || filePath.endsWith(".css")) {
+            res.setHeader("Cache-Control", "no-store");
+        }
+    }
+}));
+
 app.use(express.json());
 
 const pool = new Pool({
