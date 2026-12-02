@@ -225,7 +225,8 @@ submitOrder.addEventListener("click", async function () {
     const items = order.map(drink => ({
         id: drink.id,
         quantity: drink.quantity,
-        choice: drink.choice
+        choice: "",
+        customization: drink.customization
     }));
 
     try {
