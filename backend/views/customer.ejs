@@ -15,7 +15,7 @@
     <%- include("header") %>
     <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
 
-    <main class="kiosk-shell">
+    <div class="kiosk-shell">
         <!-- Kiosk navigation -->
         <header class="kiosk-header">
             <div class="kiosk-actions">
@@ -67,117 +67,121 @@
             </div>
         </header>
 
-        <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
+        <main>
+            <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
 
-        <!-- Welcome and suggestions -->
-        <section class="hero" aria-labelledby="welcome-title">
-            <div>
-                <p class="eyebrow">Freshly brewed. Made for you.</p>
-                <h1 id="welcome-title" translate="no"><%= vendorName %></h1>
-                <p>Browse our teas and discover a drink that fits your day.</p>
-            </div>
-            <div class="hero-bubble" aria-hidden="true">🧋</div>
-        </section>
-
-        <section class="weather-panel" aria-labelledby="weather-title">
-            <div>
-                <h2 id="weather-title">Need a suggestion?</h2>
-                <p id="recommendation" role="status" aria-live="polite">Find your perfect drink with our quiz or weather-based suggestions!</p>
-            </div>
-            <div class="suggestion-buttons">
-                <button type="button" id="quiz-button" class="button button-light">Take Drink Quiz</button>
-                <button type="button" id="weather-button" class="button button-light">Use My Location</button>
-            </div>
-        </section>
-
-        <!-- Drink menu -->
-        <section class="menu-section" aria-labelledby="menu-title">
-            <div class="section-heading">
-                <h2 id="menu-title" tabindex="-1">Explore the menu</h2>
-            </div>
-
-            <div class="filters" role="group" aria-label="Filter drinks by category">
-                <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
-                <% for (const category of categories) { %>
-                    <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
-                <% } %>
-
-                <label class="search-label" for="menu-search">
-                    Search <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
-                </label>
-            </div>
-
-            <p id="menu-count" class="menu-count" aria-live="polite"><%= menuitems.length %> drinks available</p>
-
-            <div class="drink-grid">
-                <% for (const item of menuitems) { %>
-                    <article class="drink-card" data-category="<%= item.category || 'Other' %>"
-                             data-name="<%= item.name.toLowerCase() %>">
-                        <div class="drink-art">
-                            <span class="drink-emoji" aria-hidden="true">🧋</span>
-                            <button type="button" class="customize-button" aria-label="Customize <%= item.name %>">Customize</button>
-                        </div>
-                        <div class="drink-info">
-                            <p class="drink-category"><%= item.category || 'Other' %></p>
-                            <h3><%= item.name %></h3>
-                            <button type="button" class="button button-light add-to-cart"
-                                    data-id="<%= item.id %>"
-                                    data-name="<%= item.name %>"
-                                    data-price="<%= item.price %>"
-                                    data-category="<%= item.category || 'Other' %>"
-                                    data-recipe="<%= item.recipeIds.join(',') %>"
-                                    aria-label="Add <%= item.name %> to cart for $<%= Number(item.price).toFixed(2) %>">
-                                <span class="cart-text">Add to Cart</span>
-                                <span class="cart-price">$<%= Number(item.price).toFixed(2) %></span>
-                            </button>
-                        </div>
-                    </article>
-                <% } %>
-            </div>
-
-            <p id="menu-empty" class="empty-message" <% if (menuitems.length > 0) { %>hidden<% } %>>No matching drinks found.</p>
-        </section>
-
-        <!-- Cart and checkout -->
-        <section id="cart-section" hidden>
-            <h2 id="cart-title" tabindex="-1">Your Cart</h2>
-            <div id="cart-items"></div>
-            <h3>Subtotal: $<span id="cart-total">0.00</span></h3>
-
-            <div class="discount-entry">
-                <label for="discount-code">Discount Code</label>
-                <div class="discount-controls">
-                    <input type="text" id="discount-code" placeholder="Enter your code" autocomplete="off">
-                    <button type="button" id="apply-discount" class="button button-light">Apply Code</button>
+            <!-- Welcome and suggestions -->
+            <section class="hero" aria-labelledby="welcome-title">
+                <div>
+                    <p class="eyebrow">Freshly brewed. Made for you.</p>
+                    <h1 id="welcome-title" translate="no"><%= vendorName %></h1>
+                    <p>Browse our teas and discover a drink that fits your day.</p>
                 </div>
-                <p id="discount-message" role="status" aria-live="polite"></p>
-                <p id="discount-preview" hidden>
-                    Daily Spin savings (<span id="discount-percent">0</span>%):
-                    -$<span id="discount-savings">0.00</span>
-                </p>
-            </div>
+                <div class="hero-bubble" aria-hidden="true">🧋</div>
+            </section>
 
-            <p>Sales Tax (8.25%): $<span id="cart-tax">0.00</span></p>
-            <h3>Total: $<span id="cart-grand-total">0.00</span></h3>
-            <button type="button" id="checkout-button" class="button button-light">Place Order</button>
-            <p id="order-error" role="alert"></p>
-            <button type="button" id="back-button" class="button">Continue Shopping</button>
-        </section>
+            <section class="weather-panel" aria-labelledby="weather-title">
+                <div>
+                    <h2 id="weather-title">Need a suggestion?</h2>
+                    <p id="recommendation" role="status" aria-live="polite">Find your perfect drink with our quiz or weather-based suggestions!</p>
+                </div>
+                <div class="suggestion-buttons">
+                    <button type="button" id="quiz-button" class="button button-light">Take Drink Quiz</button>
+                    <button type="button" id="weather-button" class="button button-light">Use My Location</button>
+                </div>
+            </section>
 
-        <!-- Order confirmation -->
-        <section id="confirmation-section" hidden>
-            <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
-            <p>Thank you for your order.</p>
-            <p id="confirmation-order-number"></p>
-            <p id="confirmation-total"></p>
-            <button type="button" id="new-order-button" class="button button-light">Start New Order</button>
-        </section>
+            <!-- Drink menu -->
+            <section class="menu-section" aria-labelledby="menu-title">
+                <div class="section-heading">
+                    <h2 id="menu-title" tabindex="-1">Explore the menu</h2>
+                </div>
+
+                <div class="filters" role="group" aria-label="Filter drinks by category">
+                    <button type="button" class="filter-button" data-category="All" aria-pressed="true">All</button>
+                    <% for (const category of categories) { %>
+                        <button type="button" class="filter-button" data-category="<%= category %>" aria-pressed="false"><%= category %></button>
+                    <% } %>
+
+                    <form class="search-label" role="search" aria-label="Search drinks">
+                        <label for="menu-search">
+                            Search <input id="menu-search" type="search" placeholder="e.g., Taro" autocomplete="off">
+                        </label>
+                    </form>
+                </div>
+
+                <p id="menu-count" class="menu-count" aria-live="polite"><%= menuitems.length %> drinks available</p>
+
+                <div class="drink-grid">
+                    <% for (const item of menuitems) { %>
+                        <div class="drink-card" data-category="<%= item.category || 'Other' %>"
+                            data-name="<%= item.name.toLowerCase() %>">
+                            <div class="drink-art">
+                                <span class="drink-emoji" aria-hidden="true">🧋</span>
+                                <button type="button" class="customize-button" aria-label="Customize <%= item.name %>">Customize</button>
+                            </div>
+                            <div class="drink-info">
+                                <p class="drink-category"><%= item.category || 'Other' %></p>
+                                <h3 id="drink-name-<%= item.id %>"><%= item.name %></h3>
+                                <button type="button" class="button button-light add-to-cart"
+                                        data-id="<%= item.id %>"
+                                        data-name="<%= item.name %>"
+                                        data-price="<%= item.price %>"
+                                        data-category="<%= item.category || 'Other' %>"
+                                        data-recipe="<%= item.recipeIds.join(',') %>"
+                                        aria-labelledby="cart-text-<%= item.id %> cart-price-<%= item.id %> drink-name-<%= item.id %>">
+                                        <span class="cart-text" id="cart-text-<%= item.id %>">Add to Cart</span>
+                                        <span class="cart-price" id="cart-price-<%= item.id %>">$<%= Number(item.price).toFixed(2) %></span>
+                                </button>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+
+                <p id="menu-empty" class="empty-message" <% if (menuitems.length > 0) { %>hidden<% } %>>No matching drinks found.</p>
+            </section>
+
+            <!-- Cart and checkout -->
+            <section id="cart-section" hidden>
+                <h2 id="cart-title" tabindex="-1">Your Cart</h2>
+                <div id="cart-items"></div>
+                <h3>Subtotal: $<span id="cart-total">0.00</span></h3>
+
+                <div class="discount-entry">
+                    <label for="discount-code">Discount Code</label>
+                    <div class="discount-controls">
+                        <input type="text" id="discount-code" placeholder="Enter your code" autocomplete="off">
+                        <button type="button" id="apply-discount" class="button button-light">Apply Code</button>
+                    </div>
+                    <p id="discount-message" role="status" aria-live="polite"></p>
+                    <p id="discount-preview" hidden>
+                        Daily Spin savings (<span id="discount-percent">0</span>%):
+                        -$<span id="discount-savings">0.00</span>
+                    </p>
+                </div>
+
+                <p>Sales Tax (8.25%): $<span id="cart-tax">0.00</span></p>
+                <h3>Total: $<span id="cart-grand-total">0.00</span></h3>
+                <button type="button" id="checkout-button" class="button button-light">Place Order</button>
+                <p id="order-error" role="alert"></p>
+                <button type="button" id="back-button" class="button">Continue Shopping</button>
+            </section>
+
+            <!-- Order confirmation -->
+            <section id="confirmation-section" hidden>
+                <h2 id="confirmation-title" tabindex="-1">Order Placed!</h2>
+                <p>Thank you for your order.</p>
+                <p id="confirmation-order-number"></p>
+                <p id="confirmation-total"></p>
+                <button type="button" id="new-order-button" class="button button-light">Start New Order</button>
+            </section>
+        </main>
 
         <footer class="kiosk-footer">
             <span><%= vendorName %></span>
             <span>Weather data: <a href="https://open-meteo.com/">Open-Meteo</a></span>
         </footer>
-    </main>
+    </div>
 
     <!-- Drink customization -->
     <%- include("customization") %>
@@ -259,7 +263,7 @@
         </div>
     </dialog>
 
-    <button type="button" id="back-to-top" aria-label="Back to top">
+    <button type="button" id="back-to-top">
         ↑ Back to Top
     </button>
 

@@ -44,6 +44,10 @@ for (const button of filterButtons) {
 
 searchInput.addEventListener("input", filterMenu);
 
+searchInput.form.addEventListener("submit", function (event) {
+    event.preventDefault();
+});
+
 /* Quiz: Find Your Perfect Boba */
 const quizDialog = document.getElementById("quiz-dialog");
 const quizQuestions = [
