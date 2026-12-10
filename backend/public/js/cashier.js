@@ -225,6 +225,7 @@ submitOrder.addEventListener("click", async function () {
     const items = order.map(drink => ({
         id: drink.id,
         quantity: drink.quantity,
+        displayedPriceCents: Math.round(Number(drink.price) * 100),
         choice: "",
         customization: drink.customization
     }));

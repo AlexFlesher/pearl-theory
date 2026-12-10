@@ -108,7 +108,7 @@
                     <tr>
                         <th scope="col">Ingredient</th>
                         <th scope="col">In stock</th>
-                        <th scope="col">Reorder at</th>
+                        <th scope="col">Restock target</th>
                         <th scope="col">Status</th>
                         <th scope="col">Actions</th>
                     </tr>
@@ -301,8 +301,7 @@
                 <% for (const ingredient of inventory) { %>
                     <label class="recipe-row">
                         <span><%= ingredient.name %> (<%= ingredient.unit %>)</span>
-                        <input type="number" class="recipe-amount"
-                            data-id="<%= ingredient.id %>" min="0" step="1" placeholder="0">
+                        <input type="number" id="restock-amount" min="0.01" step="0.01" required>
                     </label>
                 <% } %>
             </div>

@@ -12,8 +12,8 @@
     <script src="/js/ai-assistant.js" defer></script>
 </head>
 <body class="customer-page">
-    <%- include("header") %>
     <a href="#menu-title" id="skip-menu" class="skip-link">Skip to Menu</a>
+    <%- include("header") %>
 
     <div class="kiosk-shell">
         <!-- Kiosk navigation -->
@@ -88,6 +88,7 @@
                 <div class="suggestion-buttons">
                     <button type="button" id="quiz-button" class="button button-light">Take Drink Quiz</button>
                     <button type="button" id="weather-button" class="button button-light">Use My Location</button>
+                    <button type="button" id="local-weather-button" class="button button-light" hidden>Use College Station Weather</button>
                 </div>
             </section>
 

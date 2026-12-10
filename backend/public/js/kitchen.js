@@ -4,7 +4,8 @@ const kitchenCount = document.getElementById("kitchen-count");
 const kitchenEmpty = document.getElementById("kitchen-empty");
 const kitchenStatus = document.getElementById("kitchen-status");
 
-let updating = false;
+let currentLoad = null;
+let completingOrder = false;
 let previousOrders = "";
 
 function displayOrders(orders) {
@@ -75,13 +76,17 @@ function updateElapsedTimes() {
 }
 
 /* Retrieve incoming orders */
-async function loadOrders() {
-    if (updating) {
+function loadOrders() {
+    if (currentLoad || completingOrder) {
         return;
     }
 
-    updating = true;
+    currentLoad = refreshOrders().finally(function () {
+        currentLoad = null;
+    });
+}
 
+async function refreshOrders() {
     try {
         const response = await fetch("/api/kitchen/orders");
 
@@ -101,22 +106,24 @@ async function loadOrders() {
         kitchenStatus.textContent = "";
     } catch (error) {
         kitchenStatus.textContent = error.message;
-    } finally {
-        updating = false;
     }
 }
 
 /* Complete an order */
 async function completeOrder(id, button) {
-    if (updating) {
+    if (completingOrder) {
         return;
     }
 
-    updating = true;
+    completingOrder = true;
     button.disabled = true;
     button.textContent = "Completing...";
 
     try {
+        if (currentLoad) {
+            await currentLoad;
+        }
+
         const response = await fetch("/api/kitchen/complete", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -125,19 +132,18 @@ async function completeOrder(id, button) {
 
         const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(data.error);
+        if (!response.ok && response.status !== 404) {
+            throw new Error(data.error || "Could not complete order.");
         }
+
+        await refreshOrders();
     } catch (error) {
         kitchenStatus.textContent = error.message;
+    } finally {
+        completingOrder = false;
         button.disabled = false;
         button.textContent = "Complete Order";
-        return;
-    } finally {
-        updating = false;
     }
-
-    await loadOrders();
 }
 
 /* Initial load and polling */

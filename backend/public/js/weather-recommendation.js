@@ -1,122 +1,160 @@
 const weatherButton = document.getElementById("weather-button");
+const localWeatherButton = document.getElementById("local-weather-button");
 const recommendation = document.getElementById("recommendation");
 
-if (weatherButton && recommendation) {
-    weatherButton.addEventListener("click", function () {
-        if (!navigator.geolocation) {
-            recommendation.textContent = "Location is not supported by this browser.";
-            return;
+function getWeatherCondition(code) {
+    if (code >= 2 && code <= 3) {
+        return "cloudy";
+    }
+
+    if (code >= 45 && code <= 48) {
+        return "foggy";
+    }
+
+    if ((code >= 51 && code <= 67) ||
+        (code >= 80 && code <= 82) ||
+        (code >= 95 && code <= 99)) {
+        return "rainy";
+    }
+
+    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) {
+        return "snowy";
+    }
+
+    return "clear";
+}
+
+function getRecommendedDrink(temperature, condition, isDay) {
+    if (condition === "rainy") {
+        if (temperature >= 75) {
+            return "Passion Fruit Green Tea";
+        }
+        return "Honey Pearl Milk Tea";
+    }
+
+    if (condition === "snowy") {
+        return "Brown Sugar Milk Tea";
+    }
+
+    if (condition === "cloudy" && temperature >= 75) {
+        return "Mango Green Tea";
+    }
+
+    if (temperature >= 90) {
+        if (isDay) {
+            return "Mango Ice Blended";
+        }
+        return "Strawberry Ice Blended";
+    }
+
+    if (temperature >= 75) {
+        if (isDay) {
+            return "Peach Green Tea";
+        }
+        return "Lychee Green Tea";
+    }
+
+    if (temperature >= 60) {
+        if (isDay) {
+            return "Classic Green Tea";
+        }
+        return "Oolong Milk Tea";
+    }
+
+    if (temperature >= 45) {
+        if (isDay) {
+            return "Coffee Milk Tea";
+        }
+        return "Taro Pearl Milk Tea";
+    }
+
+    if (isDay) {
+        return "Hokkaido Pearl Milk Tea";
+    }
+
+    return "Brown Sugar Milk Tea";
+}
+
+async function showWeather(lat, lon) {
+    weatherButton.disabled = true;
+    localWeatherButton.disabled = true;
+    recommendation.textContent = "Checking the weather...";
+
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}` +
+            `&longitude=${lon}&current=temperature_2m,weather_code,is_day` +
+            "&temperature_unit=fahrenheit";
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Weather request failed.");
         }
 
-        weatherButton.disabled = true;
-        recommendation.textContent = "Checking the weather...";
+        const data = await response.json();
+        const current = data.current;
 
-        navigator.geolocation.getCurrentPosition(async function (position) {
-            try {
-                const lat = position.coords.latitude;
-                const lon = position.coords.longitude;
+        if (!current || !Number.isFinite(current.temperature_2m) ||
+            !Number.isFinite(current.weather_code)) {
+            throw new Error("Weather information is missing.");
+        }
 
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit`;
+        const temperature = current.temperature_2m;
+        const isDay = current.is_day === 1;
+        const condition = getWeatherCondition(current.weather_code);
+        const drink = getRecommendedDrink(temperature, condition, isDay);
 
-                const response = await fetch(url);
+        let time = "nighttime";
+        if (isDay) {
+            time = "daytime";
+        }
 
-                if (!response.ok) {
-                    throw new Error("Weather request failed");
-                }
+        const weatherText =
+            `It's ${Math.round(temperature)}°F and ${condition} outside during the ${time}!`;
 
-                const data = await response.json();
-                const temperature = data.current.temperature_2m;
-                const code = data.current.weather_code;
-                const isDay = data.current.is_day === 1;
+        const drinkButtons = document.querySelectorAll(".drink-card .add-to-cart");
 
-                if (typeof temperature !== "number" || typeof code !== "number") {
-                    throw new Error("Weather information is missing");
-                }
-
-                let drink;
-                let condition = "clear";
-
-                // Determine weather conditions
-                if (code >= 2 && code <= 3) {
-                    condition = "cloudy";
-                } else if (code >= 45 && code <= 48) {
-                    condition = "foggy";
-                } else if (
-                    (code >= 51 && code <= 67) ||
-                    (code >= 80 && code <= 82) ||
-                    (code >= 95 && code <= 99)
-                ) {
-                    condition = "rainy";
-                } else if (
-                    (code >= 71 && code <= 77) ||
-                    (code >= 85 && code <= 86)
-                ) {
-                    condition = "snowy";
-                }
-
-                // Recommend based on temperature and day/night
-                if (temperature >= 90) {
-                    if (isDay) {
-                        drink = "Mango Ice Blended";
-                    } else {
-                        drink = "Strawberry Ice Blended";
-                    }
-                } else if (temperature >= 75) {
-                    if (isDay) {
-                        drink = "Peach Green Tea";
-                    } else {
-                        drink = "Lychee Green Tea";
-                    }
-                } else if (temperature >= 60) {
-                    if (isDay) {
-                        drink = "Classic Green Tea";
-                    } else {
-                        drink = "Oolong Milk Tea";
-                    }
-                } else if (temperature >= 45) {
-                    if (isDay) {
-                        drink = "Coffee Milk Tea";
-                    } else {
-                        drink = "Taro Pearl Milk Tea";
-                    }
-                } else {
-                    if (isDay) {
-                        drink = "Hokkaido Pearl Milk Tea";
-                    } else {
-                        drink = "Brown Sugar Milk Tea";
-                    }
-                }
-
-                // Adjust recommendation for weather conditions
-                if (condition === "rainy") {
-                    if (temperature >= 75) {
-                        drink = "Passion Fruit Green Tea";
-                    } else {
-                        drink = "Honey Pearl Milk Tea";
-                    }
-                } else if (condition === "snowy") {
-                    drink = "Brown Sugar Milk Tea";
-                } else if (condition === "cloudy" && temperature >= 75) {
-                    drink = "Mango Green Tea";
-                }
-
-                let time = "daytime";
-
-                if (!isDay) {
-                    time = "nighttime";
-                }
-
-                recommendation.textContent =
-                    `It's ${Math.round(temperature)}°F and ${condition} outside during the ${time}! We recommend our ${drink}!`;
-            } catch (error) {
-                recommendation.textContent = "Weather unavailable. Please try again later.";
-                console.error(error);
-            } finally {
-                weatherButton.disabled = false;
+        for (const button of drinkButtons) {
+            if (button.dataset.name === drink) {
+                recommendation.textContent = `${weatherText} We recommend our ${drink}!`;
+                return;
             }
-        }, function () {
-            recommendation.textContent = "Location unavailable or permission denied.";
-            weatherButton.disabled = false;
-        }, { timeout: 10000 });
-    });
+        }
+
+        recommendation.textContent =
+            `${weatherText} The usual recommendation is unavailable today.`;
+    } catch (error) {
+        recommendation.textContent = "Weather unavailable. Please try again.";
+        console.error(error);
+    } finally {
+        weatherButton.disabled = false;
+        localWeatherButton.disabled = false;
+    }
 }
+
+function offerLocalWeather() {
+    weatherButton.disabled = false;
+    localWeatherButton.disabled = false;
+    localWeatherButton.hidden = false;
+    recommendation.textContent =
+        "Your location is unavailable. You can use College Station weather.";
+}
+
+weatherButton.addEventListener("click", function () {
+    if (!navigator.geolocation) {
+        offerLocalWeather();
+        return;
+    }
+
+    weatherButton.disabled = true;
+    localWeatherButton.disabled = true;
+    recommendation.textContent = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(function (position) {
+        showWeather(position.coords.latitude, position.coords.longitude);
+    }, offerLocalWeather, { timeout: 10000 });
+});
+
+localWeatherButton.addEventListener("click", function () {
+    showWeather(30.6280, -96.3344);
+});

@@ -594,6 +594,15 @@ async function submitOrder(req, res, orderSource) {
 
             const basePrice = kioskBasePrice(menuItem.price, menuItem.category);
             const details = kioskDetails(basePrice, menuItem.category, recipeIds, ingredients, custom);
+            const currentPriceCents = Math.round(details.price * 100);
+
+            if (item.displayedPriceCents !== undefined &&
+                item.displayedPriceCents !== currentPriceCents) {
+                await client.query("ROLLBACK");
+                return res.status(409).json({
+                    error: "A drink price changed. Refresh the menu and review your order."
+                });
+            }
 
             totalCents += Math.round(details.price * 100) * item.quantity;
 
@@ -768,7 +777,7 @@ app.get("/api/kitchen/orders", async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT o.orderId AS id,
-                   o.timestamp AS time,
+                   o.timestamp AT TIME ZONE 'UTC' AS time,
                    m.itemName AS name,
                    oi.amountPurchased AS quantity,
                    oi.modifications AS choice
@@ -843,7 +852,7 @@ async function getInventory() {
     const result = await pool.query(`
         SELECT ingredientId AS id, ingredientName AS name, quantityAvailable AS quantity,
                reorderAmount AS reorder, unitOfMeasure AS unit,
-               quantityAvailable <= reorderAmount AS low
+               quantityAvailable < reorderAmount AS low
         FROM Ingredient
         ORDER BY ingredientName
     `);

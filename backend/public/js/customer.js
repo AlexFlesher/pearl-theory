@@ -216,10 +216,39 @@ const cartStatus = document.getElementById("cart-status");
 
 let editingIndex = -1;
 let cart = [];
+let placingOrder = false;
 
 try {
     cart = JSON.parse(localStorage.getItem("cart-v2")) || [];
-    cart = cart.filter(drink => drink.customization);
+    const menuButtons = new Map();
+
+    for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
+        menuButtons.set(button.dataset.id, button);
+    }
+
+    const restoredCart = [];
+
+    for (const drink of cart) {
+        if (!drink || !drink.customization ||
+            !Number.isInteger(drink.quantity) || drink.quantity < 1) {
+            continue;
+        }
+
+        const button = menuButtons.get(String(drink.id));
+
+        if (!button) {
+            continue;
+        }
+
+        const details = getDrinkDetails(button, drink.customization);
+        drink.name = button.dataset.name;
+        drink.price = details.price;
+        drink.choice = details.choice;
+        restoredCart.push(drink);
+    }
+
+    cart = restoredCart;
+    localStorage.setItem("cart-v2", JSON.stringify(cart));
 } catch {
     cart = [];
 }
@@ -369,7 +398,7 @@ function displayCart() {
     }
 
     cartCount.textContent = count;
-    document.getElementById("checkout-button").disabled = cart.length === 0;
+    updateCheckoutButton();
     updateDiscountTotal();
 }
 
@@ -429,34 +458,54 @@ function updateDiscountTotal() {
 }
 
 discountInput.addEventListener("input", function () {
+    discountRequest++;
+    checkingDiscount = false;
     appliedDiscountCode = "";
     appliedDiscountPercent = 0;
+
     document.getElementById("discount-message").textContent = "";
     updateDiscountTotal();
+    updateCheckoutButton();
 });
 
 document.getElementById("apply-discount").addEventListener("click", async function () {
     const message = document.getElementById("discount-message");
     const code = discountInput.value.trim().toUpperCase();
+
+    discountRequest++;
+    const request = discountRequest;
+
     appliedDiscountCode = "";
     appliedDiscountPercent = 0;
     updateDiscountTotal();
 
     if (code === "") {
+        checkingDiscount = false;
         message.textContent = "Enter your discount code first.";
+        updateCheckoutButton();
         return;
     }
+
+    checkingDiscount = true;
+    message.textContent = "Checking discount...";
+    updateCheckoutButton();
 
     try {
         const response = await fetch("/api/spin/status");
         const result = await response.json();
 
+        if (request !== discountRequest) {
+            return;
+        }
+
         if (response.status === 401) {
             throw new Error("Sign in with Google to use your discount.");
         }
+
         if (!response.ok) {
             throw new Error(result.error || "Could not validate discount.");
         }
+
         if (result.canSpin || result.redeemed || result.code !== code) {
             message.textContent = "This code is invalid, expired, or already used.";
             return;
@@ -468,15 +517,26 @@ document.getElementById("apply-discount").addEventListener("click", async functi
         message.textContent = appliedDiscountPercent + "% discount applied!";
         updateDiscountTotal();
     } catch (error) {
-        message.textContent = error.message;
+        if (request === discountRequest) {
+            message.textContent = error.message;
+        }
+    } finally {
+        if (request === discountRequest) {
+            checkingDiscount = false;
+            updateCheckoutButton();
+        }
     }
 });
 
 /* Checkout */
 document.getElementById("checkout-button").addEventListener("click", async function () {
-    if (cart.length === 0) {
+    if (placingOrder || checkingDiscount || cart.length === 0) {
         return;
     }
+
+    placingOrder = true;
+    const kioskShell = document.querySelector(".kiosk-shell");
+    kioskShell.inert = true;
 
     const checkoutButton = document.getElementById("checkout-button");
     const orderError = document.getElementById("order-error");
@@ -487,6 +547,7 @@ document.getElementById("checkout-button").addEventListener("click", async funct
     const items = cart.map(drink => ({
         id: Number(drink.id),
         quantity: drink.quantity,
+        displayedPriceCents: Math.round(Number(drink.price) * 100),
         choice: "",
         customization: drink.customization
     }));
@@ -518,13 +579,20 @@ document.getElementById("checkout-button").addEventListener("click", async funct
         document.getElementById("discount-message").textContent = "";
         cart = [];
         saveCart();
+        kioskShell.inert = false;
         showSection(confirmationSection);
         cartStatus.textContent = `Order #${result.orderId} placed successfully.`;
     } catch (error) {
         orderError.textContent = error.message;
     } finally {
+        placingOrder = false;
+        kioskShell.inert = false;
         checkoutButton.textContent = "Place Order";
-        checkoutButton.disabled = cart.length === 0;
+        updateCheckoutButton();
+
+        if (!cartSection.hidden) {
+            checkoutButton.focus();
+        }
     }
 });
 
@@ -574,6 +642,7 @@ function showSpinPrize(discount, code, redeemed) {
     spinResult.hidden = false;
     document.getElementById("spin-discount").textContent = "You won " + discount + "% off!";
     spinCode.value = code;
+    spinCode.dataset.code = code;
     document.getElementById("spin-use").hidden = redeemed;
 
     if (redeemed) {
@@ -644,14 +713,14 @@ spinGo.addEventListener("click", async function () {
 });
 
 document.getElementById("spin-use").addEventListener("click", function () {
-    discountInput.value = spinCode.value;
+    discountInput.value = spinCode.dataset.code;
     spinDialog.close();
     showSection(cartSection);
     document.getElementById("apply-discount").click();
 });
 
 document.getElementById("copy-spin-code").addEventListener("click", async function () {
-    const code = spinCode.value;
+    const code = spinCode.dataset.code;
 
     try {
         await navigator.clipboard.writeText(code);
@@ -798,8 +867,13 @@ displayCart();
 
 /* Back to top button */
 document.getElementById("back-to-top").addEventListener("click", function () {
-    window.scrollTo({
-        top: 0,
-        behavior: "instant"
-    });
+    window.scrollTo({ top: 0, behavior: "instant" });
+
+    const skipLink = document.getElementById("skip-menu");
+
+    if (!skipLink.hidden) {
+        skipLink.focus({ preventScroll: true });
+    } else {
+        accessibilityButton.focus({ preventScroll: true });
+    }
 });
