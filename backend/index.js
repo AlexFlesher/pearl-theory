@@ -567,7 +567,7 @@ async function submitOrder(req, res, orderSource) {
 
             const menuItem = result.rows[0];
             const custom = item.customization;
-            
+
             if (menuItem.name.toLowerCase().includes("ice blended") &&
                 custom.temperature === "Hot") {
                 await client.query("ROLLBACK");
@@ -589,6 +589,13 @@ async function submitOrder(req, res, orderSource) {
                 if (!ingredient) {
                     await client.query("ROLLBACK");
                     return res.status(400).json({ error: "Invalid drink ingredient." });
+                }
+
+                if (menuItem.name.toLowerCase().includes("ice blended") &&
+                    ingredient.name.toLowerCase() === "ice" &&
+                    level !== kioskDefaultLevel(ingredient, recipeIds, "Cold")) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Ice blended drinks cannot have their ice amount modified." });
                 }
 
                 if (custom.temperature === "Hot" &&
