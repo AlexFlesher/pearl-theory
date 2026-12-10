@@ -11,7 +11,7 @@
         </div>
 
         <% for (const [name, levels] of Object.entries({ Temperature: ["Cold", "Hot"], Size: ["Regular", "Large"] })) { %>
-            <div class="modifier-row">
+            <div class="modifier-row" id="modifier-<%= name %>">
                 <strong><%= name %></strong>
 
                 <div class="modifier-options" role="radiogroup" aria-label="<%= name %>">

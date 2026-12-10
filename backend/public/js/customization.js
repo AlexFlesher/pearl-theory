@@ -155,6 +155,15 @@ function openDrinkCustomization(button, customization = defaultCustomization(), 
         label.textContent = "Save Customizations";
     }
 
+    const temperatureRow = document.getElementById("modifier-Temperature");
+
+    temperatureRow.style.display = "";
+
+    if (button.dataset.name.toLowerCase().includes("ice blended")) {
+        customization.temperature = "Cold";
+        temperatureRow.style.display = "none";
+    }
+
     customizeForm.elements.Size.value = customization.size;
     customizeForm.elements.Temperature.value = customization.temperature;
 
