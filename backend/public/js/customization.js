@@ -155,6 +155,15 @@ function openDrinkCustomization(button, customization = defaultCustomization(), 
         label.textContent = "Save Customizations";
     }
 
+    const temperatureRow = document.getElementById("modifier-Temperature");
+
+    temperatureRow.style.display = "";
+
+    if (button.dataset.name.toLowerCase().includes("ice blended")) {
+        customization.temperature = "Cold";
+        temperatureRow.style.display = "none";
+    }
+
     customizeForm.elements.Size.value = customization.size;
     customizeForm.elements.Temperature.value = customization.temperature;
 
@@ -163,6 +172,21 @@ function openDrinkCustomization(button, customization = defaultCustomization(), 
             kioskDefaultLevel(ingredient, recipeIds(button), customization.temperature);
 
         customizeForm.elements[`ingredient-${ingredient.id}`].value = level;
+    }
+
+    for (const row of ingredientRows) {
+        if (row.dataset.name.toLowerCase() !== "ice") continue;
+
+        row.hidden = false;
+
+        if (button.dataset.name.toLowerCase().includes("ice blended")) {
+            row.hidden = true;
+
+            const ingredient = kioskIngredients.find(item => item.id === Number(row.dataset.id));
+
+            customizeForm.elements[`ingredient-${ingredient.id}`].value =
+                kioskDefaultLevel(ingredient, recipeIds(button), "Cold");
+        }
     }
 
     const pricing = document.getElementById("kiosk-customization-pricing");
