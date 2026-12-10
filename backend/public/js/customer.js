@@ -430,6 +430,14 @@ const discountInput = document.getElementById("discount-code");
 let appliedDiscountCode = "";
 let appliedDiscountPercent = 0;
 
+let discountRequest = 0;
+let checkingDiscount = false;
+
+function updateCheckoutButton() {
+    document.getElementById("checkout-button").disabled =
+        placingOrder || checkingDiscount || cart.length === 0;
+}
+
 function updateDiscountTotal() {
     const preview = document.getElementById("discount-preview");
     let subtotalCents = 0;
