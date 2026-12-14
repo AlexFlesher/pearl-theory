@@ -324,7 +324,30 @@ button { cursor: pointer; }
 
 .kiosk-actions { width: 100%; }
 
-#cart-button { margin-left: auto; }
+#cart-button {
+    margin-left: auto;
+    gap: 10px;
+}
+
+#cart-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    background: #fff1de;
+    color: #563b2d;
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+html.high-contrast #cart-count {
+    background: #ffe000;
+    color: black;
+}
 
 .kiosk-header .button {
     display: inline-flex;
@@ -1554,3 +1577,21 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .water-only .kiosk-ingredient:not([data-name="Ice" i]),
 .water-only .kiosk-ingredient-group:not(:has([data-name="Ice" i])),
 .water-only .kiosk-ingredient-group summary { display: none; }
+
+.customer-page .kiosk-header {
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    background: var(--background);
+}
+
+.cart-flying-drink {
+    position: fixed;
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+    border-radius: 12px;
+    pointer-events: none;
+    z-index: 2000;
+    box-shadow: 0 4px 12px #0003;
+}
