@@ -116,8 +116,8 @@
                 <div class="drink-grid">
                     <% for (const item of menuitems) { %>
                         <%
-                            const imageCategory = (item.category || "Other").replaceAll(" ", "_");
-                            const imageName = item.name.replaceAll(" ", "-") + ".png";
+                            const imageCategory = (item.category || "Other").toLowerCase().replaceAll(" ", "_");
+                            const imageName = item.name.toLowerCase().replaceAll(" ", "-") + ".png";
                         %>
 
                         <button type="button" class="drink-card"
