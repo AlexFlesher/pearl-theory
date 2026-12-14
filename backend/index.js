@@ -114,6 +114,35 @@ function requireLogin(req, res, next) {
     res.redirect("/auth/google?next=" + encodeURIComponent(req.path));
 }
 
+async function requireEmployee(req, res, next) {
+    if (!req.isAuthenticated()) {
+        return requireLogin(req, res, next);
+    }
+
+    try {
+        if (req.user.emailVerified === true && req.user.email) {
+            const result = await pool.query(`
+                SELECT employeeId
+                FROM Employee
+                WHERE LOWER(email) = LOWER($1)
+            `, [req.user.email]);
+
+            if (result.rows.length > 0) {
+                return next();
+            }
+        }
+    } catch (error) {
+        console.error("Employee authorization error:", error);
+        return res.status(503).send("Unable to verify employee access.");
+    }
+
+    if (req.originalUrl.startsWith("/api/")) {
+        return res.status(403).json({ error: "Access denied." });
+    }
+
+    return res.status(403).send("You are not authorized to access this interface.");
+}
+
 app.get("/auth/google", (req, res, next) => {
     const allowedPages = ["/", "/customer", "/cashier", "/kitchen", "/manager"];
     let destination = "/";
@@ -154,7 +183,7 @@ app.post("/logout", (req, res, next) => {
     });
 });
 
-app.use(["/api/manager", "/api/cashier", "/api/kitchen"], requireLogin);
+app.use(["/api/manager", "/api/cashier", "/api/kitchen"], requireEmployee);
 
 /* Render health check */
 app.get("/health", (req, res) => res.status(200).send("OK"));
@@ -820,9 +849,9 @@ async function submitOrder(req, res, orderSource) {
 }
 
 /* Cashier and Kitchen pages */
-app.get("/cashier", requireLogin, (req, res) => renderOrderingMenu(res, "cashier", "Cashier"));
+app.get("/cashier", requireEmployee, (req, res) => renderOrderingMenu(res, "cashier", "Cashier"));
 
-app.get("/kitchen", requireLogin, (req, res) => res.render("kitchen", { vendorName }));
+app.get("/kitchen", requireEmployee, (req, res) => res.render("kitchen", { vendorName }));
 
 /* Kitchen orders */
 app.get("/api/kitchen/orders", async (req, res) => {
@@ -970,7 +999,7 @@ async function getProductSales(start, end) {
     return result.rows;
 }
 
-app.get("/manager", requireLogin, async (req, res) => {
+app.get("/manager", requireEmployee, async (req, res) => {
     try {
         const menuitems = await getAllMenuItems();
         const inventory = await getInventory();
