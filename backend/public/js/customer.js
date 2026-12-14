@@ -240,6 +240,8 @@ try {
             continue;
         }
 
+        drink.customization = waterCustomization(button, drink.customization);
+
         const details = getDrinkDetails(button, drink.customization);
         drink.name = button.dataset.name;
         drink.price = details.price;

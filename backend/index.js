@@ -12,7 +12,8 @@ const {
     kioskBasePrice,
     isKioskIngredient,
     kioskDefaultLevel,
-    kioskDetails
+    kioskDetails,
+    isWater
 } = require("./public/js/customization");
 
 require("dotenv").config({ path: path.join(__dirname, ".env") });
@@ -77,7 +78,14 @@ passport.use(new GoogleStrategy({
         photo = profile.photos[0].value;
     }
 
-    done(null, { id: profile.id, firstName, email, photo });
+    let emailVerified = false;
+
+    if (profile._json) {
+        emailVerified = profile._json.email_verified === true ||
+            profile._json.verified_email === true;
+    }
+
+    done(null, { id: profile.id, firstName, email, photo, emailVerified });
 }));
 
 passport.serializeUser((user, done) => done(null, user));
@@ -96,9 +104,11 @@ function requireLogin(req, res, next) {
     if (req.isAuthenticated()) {
         return next();
     }
+
     if (req.originalUrl.startsWith("/api/")) {
         return res.status(401).json({ error: "Google login required." });
     }
+
     res.redirect("/auth/google?next=" + encodeURIComponent(req.path));
 }
 
@@ -159,7 +169,8 @@ async function getAvailableMenuItems() {
         SELECT itemId AS id, itemName AS name, price, category
         FROM MenuItem
         WHERE availabilityStatus = TRUE
-        ORDER BY category, itemName
+        ORDER BY CASE WHEN LOWER(category) = 'other' THEN 1 ELSE 0 END,
+         category, itemName
     `);
 
     for (const item of result.rows) {
@@ -196,7 +207,7 @@ function ingredientGroup(name) {
         return "Jelly Toppings";
     }
 
-    if (["tapioca pearls", "mini pearls", "pudding", "aloe vera"].includes(lower)) {
+    if (["tapioca pearls", "mini pearls", "pudding", "aloe vera", "ice cream"].includes(lower)) {
         return "Other Toppings";
     }
 
@@ -248,6 +259,11 @@ async function renderOrderingMenu(res, view, label) {
 
         if (!categories.includes("Seasonal")) {
             categories.push("Seasonal");
+        }
+
+        if (categories.includes("Other")) {
+            categories.splice(categories.indexOf("Other"), 1);
+            categories.push("Other");
         }
 
         const ingredients = await getKioskIngredients(pool);
@@ -556,7 +572,7 @@ async function submitOrder(req, res, orderSource) {
         // Verify drinks and calculate prices.
         for (const item of items) {
             const result = await client.query(
-                "SELECT itemName AS name, price, category FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
+                "SELECT price, category, itemName AS name FROM MenuItem WHERE itemId = $1 AND availabilityStatus = TRUE",
                 [item.id]
             );
 
@@ -567,6 +583,12 @@ async function submitOrder(req, res, orderSource) {
 
             const menuItem = result.rows[0];
             const custom = item.customization;
+
+            if (isWater(menuItem.name) &&
+                (custom.size !== "Regular" || custom.temperature !== "Cold")) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({ error: "Only ice can be customized for this drink." });
+            }
 
             if (menuItem.name.toLowerCase().includes("ice blended") &&
                 custom.temperature === "Hot") {
@@ -591,11 +613,23 @@ async function submitOrder(req, res, orderSource) {
                     return res.status(400).json({ error: "Invalid drink ingredient." });
                 }
 
+                if (menuItem.name.toLowerCase() === "water" &&
+                    ingredient.name.toLowerCase() !== "ice" &&
+                    level !== kioskDefaultLevel(ingredient, recipeIds, custom.temperature)) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Water can only have its ice amount modified." });
+                }
+
                 if (menuItem.name.toLowerCase().includes("ice blended") &&
                     ingredient.name.toLowerCase() === "ice" &&
                     level !== kioskDefaultLevel(ingredient, recipeIds, "Cold")) {
                     await client.query("ROLLBACK");
                     return res.status(400).json({ error: "Ice blended drinks cannot have their ice amount modified." });
+                }
+
+                if (isWater(menuItem.name) && ingredient.name.toLowerCase() !== "ice") {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Only ice can be customized for this drink." });
                 }
 
                 if (custom.temperature === "Hot" &&
@@ -607,7 +641,7 @@ async function submitOrder(req, res, orderSource) {
             }
 
             const basePrice = kioskBasePrice(menuItem.price, menuItem.category);
-            const details = kioskDetails(basePrice, menuItem.category, recipeIds, ingredients, custom);
+            const details = kioskDetails(basePrice, menuItem.category, recipeIds, ingredients, custom, menuItem.name);
             const currentPriceCents = Math.round(details.price * 100);
 
             if (item.displayedPriceCents !== undefined &&
@@ -857,7 +891,8 @@ async function getAllMenuItems() {
     const result = await pool.query(`
         SELECT itemId AS id, itemName AS name, price, category, availabilityStatus AS available
         FROM MenuItem
-        ORDER BY category, itemName
+        ORDER BY CASE WHEN LOWER(category) = 'other' THEN 1 ELSE 0 END,
+         category, itemName
     `);
     return result.rows;
 }

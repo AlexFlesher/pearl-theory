@@ -1,14 +1,21 @@
 const kioskLevels = { None: 0, Light: 0.25, Less: 0.5, Regular: 1, Extra: 1.5 };
 const kioskSupplies = ["bags", "cups", "lids", "napkins", "straws"];
 
+function isWater(name) {
+    return [
+        "water",
+        "lemonade",
+        "chocolate milk",
+        "soft drink"
+    ].includes(String(name).trim().toLowerCase());
+}
+
 function isSeasonal(category) {
     return String(category).trim().toLowerCase() === "seasonal";
 }
 
 function kioskBasePrice(price, category) {
-    let cents = Math.round(Number(price) * 100);
-    if (isSeasonal(category)) cents += 100;
-    return cents / 100;
+    return Math.round(Number(price) * 100) / 100;
 }
 
 function isKioskIngredient(name) {
@@ -21,7 +28,7 @@ function kioskDefaultLevel(ingredient, recipeIds, temperature) {
     return "None";
 }
 
-function kioskDetails(basePrice, category, recipeIds, ingredients, customization) {
+function kioskDetails(basePrice, category, recipeIds, ingredients, customization, name) {
     let cents = Math.round(Number(basePrice) * 100);
     let upgrade = 50;
     let large = 100;
@@ -33,7 +40,11 @@ function kioskDetails(basePrice, category, recipeIds, ingredients, customization
 
     if (customization.size === "Large") cents += large;
 
-    const choices = [`${customization.size} Size`, `${customization.temperature} Temperature`];
+   const choices = [];
+
+    if (!isWater(name)) {
+        choices.push(`${customization.size} Size`, `${customization.temperature} Temperature`);
+    }
 
     for (const ingredient of [...ingredients].sort((a, b) => Number(a.id) - Number(b.id))) {
         const included = recipeIds.includes(Number(ingredient.id));
@@ -53,7 +64,7 @@ function kioskDetails(basePrice, category, recipeIds, ingredients, customization
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { kioskLevels, isSeasonal, kioskBasePrice, isKioskIngredient, kioskDefaultLevel, kioskDetails };
+    module.exports = { kioskLevels, isWater, isSeasonal, kioskBasePrice, isKioskIngredient, kioskDefaultLevel, kioskDetails };
 }
 
 /* Shared customization interface */
@@ -99,18 +110,41 @@ function defaultCustomization() {
     };
 }
 
+function waterCustomization(button, customization) {
+    if (!isWater(button.dataset.name)) return customization;
+
+    const result = defaultCustomization();
+    const ice = kioskIngredients.find(ingredient => ingredient.name.toLowerCase() === "ice");
+
+    if (ice && customization.ingredients[ice.id]) {
+        result.ingredients[ice.id] = customization.ingredients[ice.id];
+    }
+
+    return result;
+}
+
 function getDrinkDetails(button, customization) {
-    return kioskDetails(button.dataset.price, button.dataset.category, recipeIds(button), kioskIngredients, customization);
+    return kioskDetails(button.dataset.price, button.dataset.category, recipeIds(button), kioskIngredients, customization, button.dataset.name);
 }
 
 function readCustomization() {
-    const customization = {
-        size: customizeForm.elements.Size.value,
-        temperature: customizeForm.elements.Temperature.value,
-        ingredients: {}
-    };
+    const water = isWater(selectedDrink.dataset.name);
+    const iceBlended = selectedDrink.dataset.category.toLowerCase() === "ice blended";
+    const customization = defaultCustomization();
+
+    if (!water) {
+        customization.size = customizeForm.elements.Size.value;
+    }
+
+    if (!water && !iceBlended) {
+        customization.temperature = customizeForm.elements.Temperature.value;
+    }
 
     for (const ingredient of kioskIngredients) {
+        const ice = ingredient.name.toLowerCase() === "ice";
+
+        if ((water && !ice) || (iceBlended && ice)) continue;
+
         const level = customizeForm.elements[`ingredient-${ingredient.id}`].value;
 
         if (level !== kioskDefaultLevel(ingredient, recipeIds(selectedDrink), customization.temperature)) {
@@ -142,6 +176,12 @@ function updateCustomizationPrice() {
 
 function openDrinkCustomization(button, customization = defaultCustomization(), editing = false) {
     selectedDrink = button;
+
+    const water = isWater(button.dataset.name);
+    const iceBlended = button.dataset.category.toLowerCase() === "ice blended";
+
+    customizeDialog.classList.remove("water-only");
+
     document.getElementById("customize-title").textContent = button.dataset.name;
 
     const label = customizeForm.querySelector(".cart-text");
@@ -155,38 +195,44 @@ function openDrinkCustomization(button, customization = defaultCustomization(), 
         label.textContent = "Save Customizations";
     }
 
-    const temperatureRow = document.getElementById("modifier-Temperature");
+    const temperatureRow = customizeForm.querySelector('input[name="Temperature"]').closest(".modifier-row");
+    const sizeRow = customizeForm.querySelector('input[name="Size"]').closest(".modifier-row");
 
-    temperatureRow.style.display = "";
-
-    if (button.dataset.name.toLowerCase().includes("ice blended")) {
-        customization.temperature = "Cold";
-        temperatureRow.style.display = "none";
-    }
+    temperatureRow.hidden = water || iceBlended;
+    sizeRow.hidden = water;
 
     customizeForm.elements.Size.value = customization.size;
     customizeForm.elements.Temperature.value = customization.temperature;
 
-    for (const ingredient of kioskIngredients) {
-        const level = customization.ingredients[ingredient.id] ||
-            kioskDefaultLevel(ingredient, recipeIds(button), customization.temperature);
+    if (water) {
+        customizeForm.elements.Size.value = "Regular";
+    }
 
-        customizeForm.elements[`ingredient-${ingredient.id}`].value = level;
+    if (water || iceBlended) {
+        customizeForm.elements.Temperature.value = "Cold";
     }
 
     for (const row of ingredientRows) {
-        if (row.dataset.name.toLowerCase() !== "ice") continue;
+        const ice = row.dataset.name.toLowerCase() === "ice";
+        row.hidden = (water && !ice) || (iceBlended && ice);
+    }
 
-        row.hidden = false;
+    for (const group of customizeForm.querySelectorAll(".kiosk-ingredient-group")) {
+        const visibleRow = group.querySelector(".kiosk-ingredient:not([hidden])");
 
-        if (button.dataset.name.toLowerCase().includes("ice blended")) {
-            row.hidden = true;
+        group.hidden = !visibleRow;
+        group.querySelector("summary").hidden = water;
 
-            const ingredient = kioskIngredients.find(item => item.id === Number(row.dataset.id));
-
-            customizeForm.elements[`ingredient-${ingredient.id}`].value =
-                kioskDefaultLevel(ingredient, recipeIds(button), "Cold");
+        if (water && visibleRow) {
+            group.open = true;
         }
+    }
+
+    for (const ingredient of kioskIngredients) {
+        const level = customization.ingredients[ingredient.id] ||
+            kioskDefaultLevel(ingredient, recipeIds(button), customizeForm.elements.Temperature.value);
+
+        customizeForm.elements[`ingredient-${ingredient.id}`].value = level;
     }
 
     const pricing = document.getElementById("kiosk-customization-pricing");
@@ -194,6 +240,10 @@ function openDrinkCustomization(button, customization = defaultCustomization(), 
 
     if (isSeasonal(button.dataset.category)) {
         pricing.textContent = "Large: +$1.50. Added or extra ingredients: +$0.75 each.";
+    }
+
+    if (water) {
+        pricing.textContent = "Extra ice: +$0.50.";
     }
 
     updateCustomizationPrice();
