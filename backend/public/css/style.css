@@ -1504,3 +1504,9 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 
 #back-to-top:hover { opacity: 0.8; }
+
+/* Water customization */
+.water-only .modifier-row:not(.kiosk-ingredient),
+.water-only .kiosk-ingredient:not([data-name="Ice" i]),
+.water-only .kiosk-ingredient-group:not(:has([data-name="Ice" i])),
+.water-only .kiosk-ingredient-group summary { display: none; }
