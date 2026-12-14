@@ -12,8 +12,8 @@ function filterMenu() {
 
     for (const card of drinkCards) {
         const matchesCategory = selectedCategory === "All" || card.dataset.category === selectedCategory;
-        const displayedName = card.querySelector("h3").textContent.toLowerCase();
-        const matchesName = card.dataset.name.includes(search) || displayedName.includes(search);
+        const displayedName = card.querySelector(".drink-name").textContent.toLowerCase();
+        const matchesName = card.dataset.name.toLowerCase().includes(search) || displayedName.includes(search);
         card.hidden = !(matchesCategory && matchesName);
 
         if (!card.hidden) {
@@ -154,7 +154,7 @@ function showQuizResults() {
     }
 
     for (const match of matches.slice(0, 3)) {
-        const drinkButton = match.card.querySelector(".add-to-cart");
+        const drinkButton = match.card;
         const entry = document.createElement("div");
         entry.className = "quiz-match";
 
@@ -222,7 +222,7 @@ try {
     cart = JSON.parse(localStorage.getItem("cart-v2")) || [];
     const menuButtons = new Map();
 
-    for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
+    for (const button of drinkCards) {
         menuButtons.set(button.dataset.id, button);
     }
 
@@ -276,10 +276,6 @@ function addDrink(button, customization = defaultCustomization()) {
     cartStatus.textContent = `${name} added to cart.`;
 }
 
-for (const button of document.querySelectorAll(".drink-card .add-to-cart")) {
-    button.addEventListener("click", () => addDrink(button));
-}
-
 function openCustomization(button, index) {
     editingIndex = index;
 
@@ -292,10 +288,9 @@ function openCustomization(button, index) {
     openDrinkCustomization(button, customization, index >= 0);
 }
 
-for (const button of document.querySelectorAll(".customize-button")) {
-    button.addEventListener("click", function () {
-        const drinkButton = button.closest(".drink-card").querySelector(".add-to-cart");
-        openCustomization(drinkButton, -1);
+for (const card of drinkCards) {
+    card.addEventListener("click", function () {
+        openCustomization(card, -1);
     });
 }
 
@@ -368,7 +363,7 @@ function displayCart() {
         edit.textContent = "Edit";
         edit.setAttribute("aria-label", `Edit ${drink.name}`);
         edit.addEventListener("click", function () {
-            const button = document.querySelector(`.add-to-cart[data-id="${drink.id}"]`);
+            const button = document.querySelector(`.drink-card[data-id="${drink.id}"]`);
             if (button) {
                 openCustomization(button, i);
             }
@@ -830,11 +825,12 @@ document.addEventListener("keydown", function (event) {
 
     const button = event.target;
     const isFilter = button.matches(".filter-button");
-    const isCustomize = button.matches(".customize-button");
-    const isDrink = button.matches(".drink-card .add-to-cart");
-    if (!isFilter && !isCustomize && !isDrink) {
+    const isDrink = button.matches(".drink-card");
+
+    if (!isFilter && !isDrink) {
         return;
     }
+
     if (isFilter && ["ArrowUp", "ArrowDown"].includes(event.key)) {
         return;
     }
@@ -842,11 +838,7 @@ document.addEventListener("keydown", function (event) {
     let buttons = Array.from(filterButtons);
     let columns = 1;
     if (!isFilter) {
-        let selector = ".add-to-cart";
-        if (isCustomize) {
-            selector = ".customize-button";
-        }
-        buttons = Array.from(document.querySelectorAll(".drink-card:not([hidden]) " + selector));
+        buttons = Array.from(document.querySelectorAll(".drink-card:not([hidden])"));
         columns = getComputedStyle(document.querySelector(".drink-grid")).gridTemplateColumns.split(" ").length;
     }
 

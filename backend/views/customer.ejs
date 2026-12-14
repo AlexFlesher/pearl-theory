@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Customer Kiosk | <%= vendorName %></title>
     <link rel="stylesheet" href="/css/style.css">
-    <script src="/js/weather-recommendation.js" defer></script>
+    <script src="/js/weather-recommendation.js?v=2" defer></script>
     <script src="/js/customization.js?v=11" defer></script>
-    <script src="/js/customer.js?v=5" defer></script>
+    <script src="/js/customer.js?v=6" defer></script>
     <script src="/js/language-translation.js" defer></script>
     <script src="/js/ai-assistant.js" defer></script>
 </head>
@@ -115,27 +115,34 @@
 
                 <div class="drink-grid">
                     <% for (const item of menuitems) { %>
-                        <div class="drink-card" data-category="<%= item.category || 'Other' %>"
-                            data-name="<%= item.name.toLowerCase() %>">
-                            <div class="drink-art">
+                        <%
+                            const imageCategory = (item.category || "Other").replaceAll(" ", "_");
+                            const imageName = item.name.replaceAll(" ", "-") + ".png";
+                        %>
+
+                        <button type="button" class="drink-card"
+                                data-id="<%= item.id %>"
+                                data-name="<%= item.name %>"
+                                data-price="<%= item.price %>"
+                                data-category="<%= item.category || 'Other' %>"
+                                data-recipe="<%= item.recipeIds.join(',') %>"
+                                aria-label="Customize <%= item.name %>">
+
+                            <span class="drink-art">
                                 <span class="drink-emoji" aria-hidden="true">🧋</span>
-                                <button type="button" class="customize-button" aria-label="Customize <%= item.name %>">Customize</button>
-                            </div>
-                            <div class="drink-info">
-                                <p class="drink-category"><%= item.category || 'Other' %></p>
-                                <h3 id="drink-name-<%= item.id %>"><%= item.name %></h3>
-                                <button type="button" class="button button-light add-to-cart"
-                                        data-id="<%= item.id %>"
-                                        data-name="<%= item.name %>"
-                                        data-price="<%= item.price %>"
-                                        data-category="<%= item.category || 'Other' %>"
-                                        data-recipe="<%= item.recipeIds.join(',') %>"
-                                        aria-labelledby="cart-text-<%= item.id %> cart-price-<%= item.id %> drink-name-<%= item.id %>">
-                                        <span class="cart-text" id="cart-text-<%= item.id %>">Add to Cart</span>
-                                        <span class="cart-price" id="cart-price-<%= item.id %>">$<%= Number(item.price).toFixed(2) %></span>
-                                </button>
-                            </div>
-                        </div>
+
+                                <img class="drink-image"
+                                    src="/assets/<%= encodeURIComponent(imageCategory) %>/<%= encodeURIComponent(imageName) %>"
+                                    alt=""
+                                    loading="lazy"
+                                    onerror="this.hidden = true">
+                            </span>
+
+                            <span class="drink-info">
+                                <span class="drink-category"><%= item.category || 'Other' %></span>
+                                <span class="drink-name"><%= item.name %></span>
+                            </span>
+                        </button>
                     <% } %>
                 </div>
 

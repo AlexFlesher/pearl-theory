@@ -112,11 +112,17 @@ async function showWeather(lat, lon) {
         const weatherText =
             `It's ${Math.round(temperature)}°F and ${condition} outside during the ${time}!`;
 
-        const drinkButtons = document.querySelectorAll(".drink-card .add-to-cart");
+        const drinkButtons = document.querySelectorAll(".drink-card");
 
         for (const button of drinkButtons) {
             if (button.dataset.name === drink) {
-                recommendation.textContent = `${weatherText} We recommend our ${drink}!`;
+                recommendation.textContent = `${weatherText} We recommend:`;
+
+                const drinkName = document.createElement("strong");
+                drinkName.className = "recommended-drink";
+                drinkName.textContent = drink;
+
+                recommendation.appendChild(drinkName);
                 return;
             }
         }
