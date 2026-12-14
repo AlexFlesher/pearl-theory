@@ -167,6 +167,9 @@ function showQuizResults() {
         entry.append(name, explanation);
         results.appendChild(entry);
     }
+    if (matches.length > 0) {
+        playQuizSound();
+    }
 }
 
 function startQuiz() {
@@ -255,9 +258,87 @@ try {
     cart = [];
 }
 
-function saveCart() {
+function saveCart(updateCount = true) {
     localStorage.setItem("cart-v2", JSON.stringify(cart));
-    displayCart();
+    displayCart(updateCount);
+}
+
+function showCartAddFeedback() {
+    let count = 0;
+
+    for (const drink of cart) {
+        count += drink.quantity;
+    }
+
+    cartCount.textContent = count;
+    playCartSound();
+
+    if (document.documentElement.classList.contains("reduce-motion") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        typeof cartCount.animate !== "function") {
+        return;
+    }
+
+    cartCount.animate([
+        { transform: "scale(1)" },
+        { transform: "scale(1.3)" },
+        { transform: "scale(1)" }
+    ], {
+        duration: 300,
+        easing: "ease-out"
+    });
+}
+
+function animateDrinkToCart(button) {
+    const image = button.querySelector(".drink-image");
+
+    if (!image || image.hidden || !image.naturalWidth ||
+        typeof image.animate !== "function" ||
+        document.documentElement.classList.contains("reduce-motion") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        showCartAddFeedback();
+        return;
+    }
+
+    const start = image.getBoundingClientRect();
+    const end = cartCount.getBoundingClientRect();
+
+    const startX = start.left + start.width / 2;
+    const startY = start.top + start.height / 2;
+
+    const endX = end.left + end.width / 2;
+    const endY = end.top + end.height / 2;
+
+    const flyingDrink = document.createElement("img");
+    flyingDrink.src = image.src;
+    flyingDrink.className = "cart-flying-drink";
+    flyingDrink.alt = "";
+
+    flyingDrink.style.left = startX - 40 + "px";
+    flyingDrink.style.top = startY - 40 + "px";
+
+    document.body.appendChild(flyingDrink);
+
+    const animation = flyingDrink.animate([
+        {
+            transform: "translate(0, 0) scale(1)",
+            opacity: 1
+        },
+        {
+            transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.2)`,
+            opacity: 0.3
+        }
+    ], {
+        duration: 550,
+        easing: "ease-in-out"
+    });
+
+    function finish() {
+        flyingDrink.remove();
+        showCartAddFeedback();
+    }
+
+    animation.finished.then(finish, finish);
 }
 
 function addDrink(button, customization = defaultCustomization()) {
@@ -272,7 +353,8 @@ function addDrink(button, customization = defaultCustomization()) {
         cart.push({ id, name, price, quantity: 1, choice, customization });
     }
 
-    saveCart();
+    saveCart(false);
+    animateDrinkToCart(button);
     cartStatus.textContent = `${name} added to cart.`;
 }
 
@@ -327,6 +409,10 @@ function changeQuantity(index, amount) {
 
     saveCart();
 
+    if (amount > 0) {
+        showCartAddFeedback();
+    }
+
     const rows = cartItems.querySelectorAll(".cart-item");
     const row = rows[Math.min(index, rows.length - 1)];
     if (row) {
@@ -340,7 +426,7 @@ function changeQuantity(index, amount) {
     }
 }
 
-function displayCart() {
+function displayCart(updateCount = true) {
     cartItems.replaceChildren();
     let count = 0;
 
@@ -394,7 +480,10 @@ function displayCart() {
         cartItems.textContent = "Your cart is empty.";
     }
 
-    cartCount.textContent = count;
+    if (updateCount) {
+        cartCount.textContent = count;
+    }
+
     updateCheckoutButton();
     updateDiscountTotal();
 }
@@ -587,6 +676,7 @@ document.getElementById("checkout-button").addEventListener("click", async funct
         kioskShell.inert = false;
         showSection(confirmationSection);
         cartStatus.textContent = `Order #${result.orderId} placed successfully.`;
+        playOrderSound();
     } catch (error) {
         orderError.textContent = error.message;
     } finally {
@@ -608,6 +698,7 @@ const spinGame = document.getElementById("spin-game");
 const spinLogin = document.getElementById("spin-login");
 const spinResult = document.getElementById("spin-result");
 const spinWheel = document.getElementById("spin-wheel");
+let wheelRotation = 0;
 const spinGo = document.getElementById("spin-go");
 const spinCode = document.getElementById("spin-code");
 
@@ -663,6 +754,7 @@ document.getElementById("daily-spin-button").addEventListener("click", function 
 });
 
 document.getElementById("close-spin").addEventListener("click", () => spinDialog.close());
+spinDialog.addEventListener("close", stopWheelSound);
 
 spinGo.addEventListener("click", async function () {
     spinGo.disabled = true;
@@ -689,7 +781,8 @@ spinGo.addEventListener("click", async function () {
 
         const index = matching[Math.floor(Math.random() * matching.length)];
         const angle = index * 45 + 22.5;
-        const rotation = 2160 - angle;
+        const rotation = Math.ceil(wheelRotation / 360) * 360 + 2160 - angle;
+        wheelRotation = rotation;
         spinWheel.style.setProperty("--counter-rotation", -rotation + "deg");
         spinGo.hidden = true;
 
@@ -698,17 +791,27 @@ spinGo.addEventListener("click", async function () {
 
         if (reduceMotion) {
             spinWheel.style.transform = "rotate(" + rotation + "deg)";
+            playPrizeSound();
             showSpinPrize(result.discount, result.code, false);
         } else {
             spinWheel.addEventListener("transitionend", function finish(event) {
                 if (event.propertyName !== "transform") {
                     return;
                 }
+
                 spinWheel.removeEventListener("transitionend", finish);
+                stopWheelSound();
+
                 setTimeout(function () {
+                    if (spinDialog.open) {
+                        playPrizeSound();
+                    }
+
                     showSpinPrize(result.discount, result.code, false);
                 }, 2000);
             });
+
+            startWheelSound();
             spinWheel.style.transform = "rotate(" + rotation + "deg)";
         }
     } catch (error) {

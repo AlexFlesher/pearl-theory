@@ -123,6 +123,7 @@ async function showWeather(lat, lon) {
                 drinkName.textContent = drink;
 
                 recommendation.appendChild(drinkName);
+                playWeatherSound();
                 return;
             }
         }
