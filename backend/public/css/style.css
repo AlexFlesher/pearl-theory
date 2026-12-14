@@ -331,20 +331,21 @@ button { cursor: pointer; }
 }
 
 #cart-count {
-    display: grid;
+    display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 24px;
+    width: 24px;
     height: 24px;
-    box-sizing: border-box;
-    padding: 2px 0 0 2px;
-    border-radius: 20px;
-    background: #fff1de;
-    color: #563b2d;
-    font-size: 1.1em;
-    font-weight: bold;
-    place-items: center;
+    border-radius: 50%;
+    background: #fff3e0;
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
+    letter-spacing: 0;
+    box-sizing: border-box;
+    padding: 0;
     flex-shrink: 0;
 }
 
