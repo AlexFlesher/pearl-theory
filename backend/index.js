@@ -86,7 +86,8 @@ passport.use(new GoogleStrategy({
             profile._json.verified_email === true;
     }
 
-    done(null, { id: profile.id, firstName, email, photo, emailVerified });
+    const fullName = profile.displayName || firstName;
+    done(null, { id: profile.id, firstName, fullName, email, photo, emailVerified });
 }));
 
 passport.serializeUser((user, done) => done(null, user));
@@ -701,8 +702,10 @@ async function submitOrder(req, res, orderSource) {
 
         // Identify the employee processing a cashier order.
         let employeeId = null;
+        let cashierName = null;
 
         if (orderSource === "Cashier") {
+            cashierName = req.user.fullName || req.user.firstName || null;
             const employee = await client.query(`
                 SELECT employeeId AS id
                 FROM Employee
@@ -717,10 +720,10 @@ async function submitOrder(req, res, orderSource) {
         await client.query(`
             INSERT INTO Orders (
                 orderId, timestamp, orderStatus, totalPrice,
-                processedByEmployee, orderSource
+                processedByEmployee, orderSource, cashierName
             )
-            VALUES ($1, NOW() AT TIME ZONE 'UTC', 'Pending', $2, $3, $4)
-        `, [orderId, totalPrice, employeeId, orderSource]);
+            VALUES ($1, NOW() AT TIME ZONE 'UTC', 'Pending', $2, $3, $4, $5)
+        `, [orderId, totalPrice, employeeId, orderSource, cashierName]);
 
         // Save drinks and deduct ingredients.
         for (const item of savedItems) {
@@ -913,7 +916,7 @@ async function getRecentOrders() {
     const result = await pool.query(`
         SELECT o.orderId AS id, o.timestamp AT TIME ZONE 'UTC' AS time,
                o.orderStatus AS status, o.totalPrice AS total,
-               o.orderSource AS source, e.employeeName AS employee
+               o.orderSource AS source, COALESCE(o.cashierName, e.employeeName) AS employee
         FROM Orders o
         LEFT JOIN Employee e ON e.employeeId = o.processedByEmployee
         ORDER BY o.timestamp DESC
