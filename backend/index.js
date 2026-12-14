@@ -34,6 +34,7 @@ app.use(express.static("public", {
     }
 }));
 
+app.use("/assets", express.static(path.join(__dirname, "../assets")));
 app.use(express.json());
 
 const pool = new Pool({
